@@ -1,0 +1,31 @@
+package com.practice09group04.backend.shop.restful;
+
+import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.amqp.core.Queue;
+
+@Configuration
+public class RabbitMqConfiguration {
+
+    //Inner services queues, for managing order, warehouse and more.
+
+    public final static String ORDER_QUEUE = "order_queue";
+    public final static String ORDER_RESPONSE_QUEUE = "order_response_queue";
+
+    public final static String WAREHOUSE_QUEUE = "warehouse_queue";
+    public final static String WAREHOUSE_RESPONSE_QUEUE = "warehouse_response_queue";
+
+    public final static String AUTH_QUEUE = "auth_queue";
+    public final static String AUTH_RESPONSE_QUEUE = "auth_response_queue";
+
+    @Bean
+    Queue authQueue() {
+        return QueueBuilder.nonDurable(AUTH_QUEUE).autoDelete().build();
+    }
+
+    @Bean
+    Queue authResponseQueue() {
+        return QueueBuilder.nonDurable(AUTH_RESPONSE_QUEUE).autoDelete().build();
+    }
+}

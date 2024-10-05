@@ -1,0 +1,21 @@
+services:
+  rabbitmq:
+    image: 'rabbitmq:latest'
+    environment:
+      - 'RABBITMQ_DEFAULT_PASS=secret'
+      - 'RABBITMQ_DEFAULT_USER=myuser'
+    ports:
+      - '5672'
+  db:
+    image: postgres:16.2
+    restart: always
+    environment:
+      POSTGRES_USER: shop_system
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: shop_system
+    volumes:
+      - shop_app_pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+volumes:
+    shop_app_pgdata:
