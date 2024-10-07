@@ -5,6 +5,7 @@ import com.practice09group04.backend.shop.restful.entity.Product;
 import com.practice09group04.backend.shop.restful.entity.Warehouse;
 import com.practice09group04.backend.shop.restful.repository.InventoryRepository;
 import com.practice09group04.backend.shop.restful.repository.ProductRepository;
+import com.practice09group04.backend.shop.restful.repository.UserRepository;
 import com.practice09group04.backend.shop.restful.repository.WarehouseRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
