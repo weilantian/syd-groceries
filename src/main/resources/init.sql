@@ -1,1 +1,1 @@
-CREATE database
+CREATE database bank;
