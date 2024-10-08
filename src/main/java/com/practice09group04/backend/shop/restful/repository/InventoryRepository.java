@@ -6,5 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Collection;
 
 public interface InventoryRepository extends JpaRepository<Inventory, Long> {
-    Collection<Inventory> findByProductId(Long productId);
+    Collection<Inventory> findByProductIdOrderByQuantityDesc(Long productId);
 }
