@@ -35,7 +35,7 @@ public class OrderService {
         User user = userRepository.getReferenceById(userId);
         Product product = productRepository.getReferenceById(productId);
 
-        Collection<Inventory> inventories = inventoryRepository.findByProductId(productId);
+        Collection<Inventory> inventories = inventoryRepository.findByProductIdOrderByQuantityDesc(productId);
         int remainingQuantity = quantity;
         List<Inventory> changedInventories = new ArrayList<>();
         List<Integer> quantities = new ArrayList<>();

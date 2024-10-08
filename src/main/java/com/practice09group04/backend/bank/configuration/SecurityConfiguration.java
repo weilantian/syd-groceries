@@ -21,11 +21,18 @@ public class SecurityConfiguration {
 
 //
         http.authorizeHttpRequests(
-                request -> request .requestMatchers("/payment/**")
+                request -> request .requestMatchers("/payment/**","/error")
                 .permitAll()
                 .requestMatchers("/pay").permitAll()
                         .anyRequest().authenticated()
         );
+
+//        http.exceptionHandling()
+//                .authenticationEntryPoint((request, response, authException) -> {
+//                    if (response.getStatus() == 403) {
+//                        response.sendError(404);  // Send a 404 if request doesn't match a mapped URL
+//                    }
+//                });
 
         return http.build();
     }
