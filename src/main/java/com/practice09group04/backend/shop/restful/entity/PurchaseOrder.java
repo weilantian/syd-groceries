@@ -30,13 +30,16 @@ public class PurchaseOrder {
 
     private int quantity;
 
+    private OrderStatus orderStatus;
+
     @Version
     private int version;
 
-    public PurchaseOrder(User user, Product product, int quantity) {
+    public PurchaseOrder(User user, Product product, int quantity, OrderStatus orderStatus) {
         this.user = user;
         this.product = product;
         this.quantity = quantity;
+        this.orderStatus = orderStatus;
     }
 
     public double getTotalPrice() {

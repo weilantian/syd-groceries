@@ -28,5 +28,12 @@ public class OrderController {
         return ResponseEntity.ok(orderDTO);
     }
 
+    @PutMapping("/order={orderId}")
+    public ResponseEntity<OrderDTO> cancelOrder(@PathVariable Long orderId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        User user = (User) authentication.getPrincipal();
+        OrderDTO orderDTO = orderService.rollbackOrder(user.getId(), orderId);
+        return ResponseEntity.ok(orderDTO);
+    }
 
 }

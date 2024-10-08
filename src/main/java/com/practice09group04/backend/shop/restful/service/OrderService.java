@@ -3,8 +3,10 @@ package com.practice09group04.backend.shop.restful.service;
 import com.practice09group04.backend.shop.restful.dto.OrderDTO;
 import com.practice09group04.backend.shop.restful.entity.*;
 import com.practice09group04.backend.shop.restful.error.InsufficientInventoryException;
+import com.practice09group04.backend.shop.restful.error.RollbackFailedException;
 import com.practice09group04.backend.shop.restful.repository.*;
 import jakarta.transaction.Transactional;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -58,7 +60,7 @@ public class OrderService {
             throw new InsufficientInventoryException();
         }
 
-        PurchaseOrder purchaseOrder = new PurchaseOrder(user, product, quantity);
+        PurchaseOrder purchaseOrder = new PurchaseOrder(user, product, quantity, OrderStatus.PENDING);
         purchaseOrder = purchaseOrderRepository.save(purchaseOrder);
         for (int i = 0; i < quantities.size(); i++) {
             Inventory inventory = inventoryRepository.save(changedInventories.get(i));
@@ -67,5 +69,30 @@ public class OrderService {
         }
 
         return new OrderDTO(purchaseOrder);
+    }
+
+    @Transactional
+    @RabbitListener
+    public OrderDTO rollbackOrder(Long userId, Long orderId) throws RollbackFailedException {
+        try {
+            User user = userRepository.getReferenceById(userId);
+            PurchaseOrder order = purchaseOrderRepository.findByIdAndUser(orderId, user).orElseThrow();
+            Collection<OrderAllocation> orderAllocations = orderAllocationRepository.findByPurchaseOrder(order);
+
+            for (OrderAllocation orderAllocation : orderAllocations) {
+                Inventory inventory = inventoryRepository.findByWarehouseAndProduct(orderAllocation.getWarehouse(),
+                        orderAllocation.getProduct()).orElseThrow();
+                inventory.setQuantity(inventory.getQuantity() + orderAllocation.getQuantity());
+                orderAllocation.setQuantity(0);
+                orderAllocationRepository.save(orderAllocation);
+                inventoryRepository.save(inventory);
+            }
+
+            order.setOrderStatus(OrderStatus.FAILED);
+            order = purchaseOrderRepository.save(order);
+            return new OrderDTO(order);
+        } catch (Exception e) {
+            throw new RollbackFailedException();
+        }
     }
 }
