@@ -10,9 +10,9 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/payment")
 public class PaymentController {
 
-    @GetMapping("/pay/{transactionId}")
-    public String viewPayment(@PathVariable Long transactionId,Model model) {
-        model.addAttribute("paymentDto", new PaymentDto(transactionId));
+    @GetMapping("/pay/{invoiceId}")
+    public String viewPayment(@PathVariable Long invoiceId,Model model) {
+        model.addAttribute("paymentDto", new PaymentDto(invoiceId));
         return "pay";
     }
 
