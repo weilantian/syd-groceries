@@ -21,10 +21,7 @@ public class SecurityConfiguration {
 
 //
         http.authorizeHttpRequests(
-                request -> request .requestMatchers("/payment/**","/error")
-                .permitAll()
-                .requestMatchers("/pay").permitAll()
-                        .anyRequest().authenticated()
+                request -> request.anyRequest().permitAll()
         );
 
 //        http.exceptionHandling()
