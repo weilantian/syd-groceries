@@ -9,6 +9,7 @@ import com.practice09group04.backend.bank.repository.InvoiceRepository;
 import com.practice09group04.backend.shared.CreateInvoiceMessageDto;
 import com.practice09group04.backend.shared.InvoiceCreateResponseDto;
 import com.practice09group04.backend.shared.JsonParser;
+import com.practice09group04.backend.shop.restful.RabbitMqConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.Message;
@@ -31,7 +32,7 @@ public class InvoiceService {
         this.accountRepository = accountRepository;
     }
 
-    @RabbitListener(queues = "CREATE_INVOICE")
+    @RabbitListener(queues = RabbitMqConfiguration.CREATE_INVOICE_QUEUE)
     public void createInvoice(Message message) {
       CreateInvoiceMessageDto invoiceMessageDto = JsonParser
               .mapToObject(new String(message.getBody()), CreateInvoiceMessageDto.class);
@@ -50,16 +51,16 @@ public class InvoiceService {
 
       //Send the encoded payment link back to the store.
 
-        String paymentURL = "http://localhost:8081/payment/pay/"+invoice.getId();
+//        String paymentURL = "http://localhost:8081/payment/pay/"+invoice.getId();
 
         InvoiceCreateResponseDto invoiceCreateResponseDto =
-                new InvoiceCreateResponseDto(paymentURL,true);
+                new InvoiceCreateResponseDto(invoice.getId(),invoice.getOrderId(),true);
 
         String encodedMessage = JsonParser.mapToJson(invoiceCreateResponseDto);
 
-        logger.info("INVOICE_RAISED, PAYMENT URL:"+encodedMessage);
+        logger.info("INVOICE_RAISED, Invoice Detail:"+encodedMessage);
 
-        rabbitTemplate.send("CREATE_INVOICE_RESPONSE","",new Message(encodedMessage.getBytes()));
+        rabbitTemplate.send(RabbitMqConfiguration.CREATE_INVOICE_RESPONSE_QUEUE,"",new Message(encodedMessage.getBytes()));
 
     }
 

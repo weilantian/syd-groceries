@@ -1,35 +1,52 @@
 package com.practice09group04.backend.shop.restful.service;
 
+import com.practice09group04.backend.bank.service.InvoiceService;
+import com.practice09group04.backend.shared.CreateInvoiceMessageDto;
+import com.practice09group04.backend.shared.InvoiceCreateResponseDto;
+import com.practice09group04.backend.shared.JsonParser;
+import com.practice09group04.backend.shop.restful.RabbitMqConfiguration;
 import com.practice09group04.backend.shop.restful.dto.OrderDTO;
 import com.practice09group04.backend.shop.restful.entity.*;
 import com.practice09group04.backend.shop.restful.error.InsufficientInventoryException;
 import com.practice09group04.backend.shop.restful.error.RollbackFailedException;
 import com.practice09group04.backend.shop.restful.repository.*;
 import jakarta.transaction.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class OrderService {
+
+    Logger logger = LoggerFactory.getLogger(OrderService.class);
+
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
     private final PurchaseOrderRepository purchaseOrderRepository;
     private final InventoryRepository inventoryRepository;
     private final OrderAllocationRepository orderAllocationRepository;
 
+    private final RabbitTemplate rabbitTemplate;
+
     public OrderService(UserRepository userRepository, ProductRepository productRepository,
                         PurchaseOrderRepository purchaseOrderRepository,
                         InventoryRepository inventoryRepository,
-                        OrderAllocationRepository orderAllocationRepository) {
+                        OrderAllocationRepository orderAllocationRepository,
+                        RabbitTemplate rabbitTemplate) {
         this.userRepository = userRepository;
         this.productRepository = productRepository;
         this.purchaseOrderRepository = purchaseOrderRepository;
         this.inventoryRepository = inventoryRepository;
         this.orderAllocationRepository = orderAllocationRepository;
+        this.rabbitTemplate = rabbitTemplate;
     }
 
     @Transactional
@@ -68,7 +85,47 @@ public class OrderService {
             orderAllocationRepository.save(orderAllocation);
         }
 
+        //Create a payment link with the order created
+
+        CreateInvoiceMessageDto createInvoiceMessageDto = CreateInvoiceMessageDto
+                .builder()
+                .memo("Shop System Order #"+purchaseOrder.getId().toString()+" ordered by User " + purchaseOrder.getUser().getUsername())
+                .amount(purchaseOrder.getTotalPrice())
+                .toAccountId(0)
+                .orderId(purchaseOrder.getId())
+                .build();
+
+
+
         return new OrderDTO(purchaseOrder);
+    }
+
+    @RabbitListener(queues = RabbitMqConfiguration.CREATE_INVOICE_RESPONSE_QUEUE)
+    public void receivedBankInvoice(Message message) {
+        InvoiceCreateResponseDto invoiceCreateResponseDto = JsonParser.mapToObject(
+                new String(message.getBody()),
+                InvoiceCreateResponseDto.class
+        );
+
+        if (!invoiceCreateResponseDto.isSuccess()) {
+            return;
+            //TODO: Failed, require a rollback
+        }
+
+        //Find the order
+
+        PurchaseOrder order = purchaseOrderRepository
+                .findById(invoiceCreateResponseDto.getOrderId())
+                .orElseThrow();
+
+        order.setInvoiceId(invoiceCreateResponseDto.getInvoiceId());
+
+        purchaseOrderRepository.save(order);
+
+        logger.info("Invoice received by store, updated invoiceId of orderId"
+                +order.getId() + "to " + order.getInvoiceId());
+
+
     }
 
     @Transactional

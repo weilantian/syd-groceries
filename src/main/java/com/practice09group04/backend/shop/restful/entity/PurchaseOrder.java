@@ -32,6 +32,8 @@ public class PurchaseOrder {
 
     private OrderStatus orderStatus;
 
+    private long invoiceId;
+
     @Version
     private int version;
 

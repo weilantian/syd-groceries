@@ -10,6 +10,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class InvoiceCreateResponseDto {
-    private String invoicePaymentURL;
+    private long invoiceId;
+    private long orderId;
     private boolean success;
 }

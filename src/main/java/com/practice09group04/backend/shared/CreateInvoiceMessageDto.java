@@ -1,13 +1,11 @@
 package com.practice09group04.backend.shared;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateInvoiceMessageDto {
