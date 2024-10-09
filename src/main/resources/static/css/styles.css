@@ -496,8 +496,6 @@ video {
 }
 .max-w-\[520px\] {
     max-width: 520px;
-.min-w-\[580px\] {
-    min-width: 580px;
 }
 .flex-col {
     flex-direction: column;
