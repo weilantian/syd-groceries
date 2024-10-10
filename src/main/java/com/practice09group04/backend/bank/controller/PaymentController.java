@@ -2,8 +2,11 @@ package com.practice09group04.backend.bank.controller;
 
 import com.practice09group04.backend.bank.dto.InvoiceDto;
 import com.practice09group04.backend.bank.dto.PaymentDto;
+import com.practice09group04.backend.bank.dto.PaymentResultDto;
 import com.practice09group04.backend.bank.entity.Invoice;
+import com.practice09group04.backend.bank.errors.InsufficientBalanceException;
 import com.practice09group04.backend.bank.service.InvoiceService;
+import com.practice09group04.backend.bank.service.PaymentService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,10 +19,12 @@ import java.util.Optional;
 @RequestMapping("/payment")
 public class PaymentController {
 
+    private final PaymentService paymentService;
     InvoiceService invoiceService;
 
-    public PaymentController(InvoiceService invoiceService) {
+    public PaymentController(InvoiceService invoiceService, PaymentService paymentService) {
         this.invoiceService = invoiceService;
+        this.paymentService = paymentService;
     }
 
     @GetMapping("/pay/{invoiceId}")
@@ -27,6 +32,7 @@ public class PaymentController {
 
         InvoiceDto invoice = invoiceService.getInvoice(invoiceId);
 
+        model.addAttribute("errorMsg","");
         model.addAttribute("invoice", invoice);
         model.addAttribute("paymentRequest",new PaymentDto(invoiceId,redirect));
 
@@ -35,9 +41,17 @@ public class PaymentController {
     }
 
     @PostMapping("/pay/{invoiceId}")
-    public RedirectView pay(@ModelAttribute PaymentDto paymentDto) {
+    public String pay(@ModelAttribute PaymentDto paymentDto, Model model) {
 
+        PaymentResultDto paymentResultDto = paymentService.authorizePaymentForInvoice(
+                paymentDto
+        );
 
-        return new RedirectView(paymentDto.getRedirect_url());
+        model.addAttribute("redirectUrl", paymentDto.getRedirect_url());
+        model.addAttribute("paymentResultDto",paymentResultDto);
+        model.addAttribute("invoice", invoiceService.getInvoice(paymentDto.getInvoiceId()));
+
+        return "result";
+
     }
 }

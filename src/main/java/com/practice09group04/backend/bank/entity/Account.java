@@ -26,4 +26,8 @@ public class Account {
 
 
     private String organizationName;
+
+    public void modifyBalance(Double amount) {
+        this.balance = this.balance + amount;
+    }
 }

@@ -2,16 +2,14 @@ package com.practice09group04.backend.bank.entity;
 
 import com.practice09group04.backend.bank.model.INVOICE_STATUS;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Entity
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
+@Setter
 public class Invoice {
 
     @Id
@@ -35,4 +33,8 @@ public class Invoice {
     @ManyToOne
     @JoinColumn
     private Account toAccount;
+
+    @OneToOne
+    @JoinColumn
+    private TransactionRecord transactionRecord;
 }

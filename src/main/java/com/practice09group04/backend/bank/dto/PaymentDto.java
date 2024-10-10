@@ -10,7 +10,7 @@ import lombok.Setter;
 
 public class PaymentDto {
     private long invoiceId;
-    private int account_number;
+    private long account_number;
     private String redirect_url;
     private String pin;
 

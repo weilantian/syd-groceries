@@ -3,9 +3,56 @@
 <head>
     <title>Getting Started: Handling Form Submission</title>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <link th:href="@{/css/styles.css}" rel="stylesheet"/>
 </head>
 <body>
-<h1>Ok</h1>
+<div th:object="${invoice}" class="relative flex min-h-screen flex-col justify-center overflow-hidden bg-gray-50 py-6 sm:py-12">
+    <div class="relative max-w-[520px] rounded-md bg-white px-8 pb-8 pt-6 shadow-xl ring-1 ring-gray-900/5 sm:mx-auto">
+        <div>
+            <h3 class="text-lg font-medium">Sydney Bank System - Payment Request</h3>
+            <div class="mt-2 gap-x-6 gap-y-2 flex flex-wrap items-center">
+                <div>
+                    <p class=" text-gray-500 ">Send To</p>
+                    <p class="font-medium" th:text="*{accountName}"></p>
+                </div>
+                <div>
+                    <p class="text-gray-500">Amount</p>
+                    <p class=" font-medium font-mono" th:text="*{'AUD '+amount}"></p>
+                </div>
+                <div>
+                    <p class="text-gray-500">Transaction ID</p>
+                    <p class=" font-medium font-mono" th:text="*{id}">0010292</p>
+                </div>
 
+                <div>
+                    <p class="text-gray-500">Description</p>
+                    <p class=" font-medium font-mono" th:text="*{memo}"></p>
+                </div>
+            </div>
+
+            <div th:object="${paymentResultDto}" class=" border-t gap-4  mt-4 pt-2">
+                <p th:text="*{success} ? 'Payment Successful' : 'Payment not Succeessful'" class="text-lg font-medium">
+
+                </p>
+
+                <p th:text="*{message}" class="mt-1">The payment has been made successful.</p>
+
+
+                <button onclick="backToSeller(this.getAttribute('data-redirectUrl'))" th:data-redirectUrl="${redirectUrl}" th:if="*{success}" class=" bg-blue-500 mt-4 text-white px-4 py-2 rounded-md">Back to Seller</button>
+
+                <button th:if="*{success == false}" onclick="redirectBack()" class=" bg-red-500 mt-4 text-white px-4 py-2 rounded-md">Retry</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    function redirectBack() {
+        history.back();
+    }
+    function backToSeller(link) {
+        window.location.href = link
+    }
+</script>
 </body>
 </html>

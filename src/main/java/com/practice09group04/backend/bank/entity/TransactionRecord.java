@@ -1,10 +1,16 @@
 package com.practice09group04.backend.bank.entity;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+@Builder
 @Entity
+@AllArgsConstructor
+@NoArgsConstructor
 public class TransactionRecord {
 
     @Id
@@ -26,10 +32,5 @@ public class TransactionRecord {
     private Double amount;
 
     private String memo;
-
-    @Column(nullable = false)
-    private LocalDateTime time;
-
-    private long orderId;
 
 }

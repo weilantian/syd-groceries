@@ -13,6 +13,8 @@ public class RabbitMqConfiguration {
     public final static String CREATE_INVOICE_QUEUE = "create_invoice_queue";
     public final static String CREATE_INVOICE_RESPONSE_QUEUE = "create_invoice_response_queue";
 
+    public final static String INVOICE_UPDATE_QUEUE = "invoice_update_queue";
+
     public final static String ORDER_QUEUE = "order_queue";
     public final static String ORDER_RESPONSE_QUEUE = "order_response_queue";
 
@@ -41,5 +43,10 @@ public class RabbitMqConfiguration {
     @Bean
     Queue authResponseQueue() {
         return QueueBuilder.nonDurable(AUTH_RESPONSE_QUEUE).autoDelete().build();
+    }
+
+    @Bean
+    Queue invoiceUpdateQueue() {
+        return QueueBuilder.nonDurable(INVOICE_UPDATE_QUEUE).build();
     }
 }
