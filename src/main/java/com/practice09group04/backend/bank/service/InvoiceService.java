@@ -9,7 +9,7 @@ import com.practice09group04.backend.bank.repository.InvoiceRepository;
 import com.practice09group04.backend.shared.CreateInvoiceMessageDto;
 import com.practice09group04.backend.shared.InvoiceCreateResponseDto;
 import com.practice09group04.backend.shared.JsonParser;
-import com.practice09group04.backend.shop.restful.RabbitMqConfiguration;
+import com.practice09group04.backend.shared.RabbitMqConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.Message;

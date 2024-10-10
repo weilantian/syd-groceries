@@ -1,10 +1,9 @@
 package com.practice09group04.backend.shop.restful.service;
 
-import com.practice09group04.backend.bank.service.InvoiceService;
 import com.practice09group04.backend.shared.CreateInvoiceMessageDto;
 import com.practice09group04.backend.shared.InvoiceCreateResponseDto;
 import com.practice09group04.backend.shared.JsonParser;
-import com.practice09group04.backend.shop.restful.RabbitMqConfiguration;
+import com.practice09group04.backend.shared.RabbitMqConfiguration;
 import com.practice09group04.backend.shop.restful.dto.OrderDTO;
 import com.practice09group04.backend.shop.restful.entity.*;
 import com.practice09group04.backend.shop.restful.error.InsufficientInventoryException;
@@ -21,7 +20,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class OrderService {

@@ -22,7 +22,7 @@ public class Account {
     @Column(nullable = false)
     private double balance = 0.0;
 
-    private int pin;
+    private String pin;
 
 
     private String organizationName;

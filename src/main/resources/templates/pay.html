@@ -39,17 +39,21 @@
                 </div>
             </div>
 
-            <form class=" border-t gap-4  mt-2">
+            <form th:object="${paymentRequest}" method="post" class=" border-t gap-4  mt-2">
+
+                <input style="display: none"  th:field="*{redirect_url}" />
+                <input style="display: none"  th:field="*{invoiceId}" />
+
                 <div class="mt-3 flex  flex-col">
                     <label for="acc_input" class="font-medium">AccountID</label>
-                    <input id="acc_input" class=" px-2 py-2 border mt-2  rounded-md" placeholder="Please Enter Account "/>
+                    <input id="acc_input" th:field="*{account_number}" class=" px-2 py-2 border mt-2  rounded-md" placeholder="Please Enter Account "/>
                 </div>
                 <div class="mt-3 flex flex-col">
                     <label for="pin_input" class="font-medium">PIN</label>
-                    <input id="pin_input" class=" px-2 py-2 border mt-2  rounded-md" placeholder="Please Enter the PIN"/>
+                    <input th:field="*{pin}" id="pin_input"  class=" px-2 py-2 border mt-2  rounded-md" placeholder="Please Enter the PIN"/>
                 </div>
 
-                <button class=" bg-blue-500 mt-4 text-white px-4 py-2 rounded-md">Authorize Payment</button>
+                <button type="submit" class=" bg-blue-500 mt-4 text-white px-4 py-2 rounded-md">Authorize Payment</button>
             </form>
         </div>
     </div>

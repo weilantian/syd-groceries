@@ -1,4 +1,4 @@
-package com.practice09group04.backend.shop.restful;
+package com.practice09group04.backend.shared;
 
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.context.annotation.Bean;

@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.view.RedirectView;
 
 import java.util.Optional;
 
@@ -22,18 +23,21 @@ public class PaymentController {
     }
 
     @GetMapping("/pay/{invoiceId}")
-    public String viewPayment(@PathVariable Long invoiceId,Model model) {
+    public String viewPayment(@RequestParam String redirect,@PathVariable Long invoiceId, Model model) {
 
         InvoiceDto invoice = invoiceService.getInvoice(invoiceId);
 
-        model.addAttribute("invoice",invoice);
+        model.addAttribute("invoice", invoice);
+        model.addAttribute("paymentRequest",new PaymentDto(invoiceId,redirect));
 
         //model.addAttribute("paymentDto", new Invoice(invoiceId));
         return "pay";
     }
 
-    @PostMapping("/pay")
-    public String pay(@ModelAttribute PaymentDto paymentDto , Model model) {
-        return "result";
+    @PostMapping("/pay/{invoiceId}")
+    public RedirectView pay(@ModelAttribute PaymentDto paymentDto) {
+
+
+        return new RedirectView(paymentDto.getRedirect_url());
     }
 }
