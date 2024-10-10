@@ -69,7 +69,7 @@ public class InvoiceService {
 
     }
 
-    @Transactional(propagation= Propagation.REQUIRES_NEW)
+    @Transactional()
     public void updateInvoiceStatus(long invoiceId, INVOICE_STATUS status, TransactionRecord transactionRecord) {
         Invoice invoice = invoiceRepository.getReferenceById(invoiceId);
         invoice.setStatus(status);

@@ -5,6 +5,7 @@ import com.practice09group04.backend.bank.dto.PaymentDto;
 import com.practice09group04.backend.bank.dto.PaymentResultDto;
 import com.practice09group04.backend.bank.entity.Invoice;
 import com.practice09group04.backend.bank.errors.InsufficientBalanceException;
+import com.practice09group04.backend.bank.model.INVOICE_STATUS;
 import com.practice09group04.backend.bank.service.InvoiceService;
 import com.practice09group04.backend.bank.service.PaymentService;
 import org.springframework.http.ResponseEntity;
@@ -32,8 +33,23 @@ public class PaymentController {
 
         InvoiceDto invoice = invoiceService.getInvoice(invoiceId);
 
-        model.addAttribute("errorMsg","");
+
         model.addAttribute("invoice", invoice);
+
+
+        if (invoice.getStatus() != INVOICE_STATUS.AWAITING_PAYMENT) {
+
+            model.addAttribute("redirectUrl", redirect);
+
+            PaymentResultDto paymentResultDto = new PaymentResultDto(invoice.getStatus());
+
+            model.addAttribute("paymentResultDto", paymentResultDto);
+
+            return "result";
+        }
+
+        model.addAttribute("errorMsg","");
+
         model.addAttribute("paymentRequest",new PaymentDto(invoiceId,redirect));
 
         //model.addAttribute("paymentDto", new Invoice(invoiceId));

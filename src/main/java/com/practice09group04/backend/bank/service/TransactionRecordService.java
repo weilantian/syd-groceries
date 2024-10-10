@@ -31,7 +31,7 @@ public class TransactionRecordService {
         this.accountRepository = accountRepository;
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+
     public TransactionRecord performTransaction(
             Long fromAccountNumber, Long toAccountNumber,Double amount, String securePIN, String memo
     ) {
