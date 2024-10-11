@@ -19,7 +19,7 @@ public class Invoice {
     private double amount;
 
     //This unique id is mapped to the purchase order under the shop system
-    @Column(unique = true,nullable = false)
+    @Column(nullable = false)
     private long orderId;
 
     @Enumerated(EnumType.ORDINAL)

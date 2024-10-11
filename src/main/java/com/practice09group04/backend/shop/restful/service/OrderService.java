@@ -85,17 +85,17 @@ public class OrderService {
 
         //Create a payment link with the order created
 
-//        InvoiceOperationMessageDto createInvoiceMessageDto = InvoiceOperationMessageDto
-//                .builder()
-//                .memo("Shop System Order #"+purchaseOrder.getId().toString()+" ordered by User " + purchaseOrder.getUser().getUsername())
-//                .amount(purchaseOrder.getTotalPrice())
-//                .toAccountId(0)
-//                .orderId(purchaseOrder.getId())
-//                .build();
+        InvoiceOperationMessageDto createInvoiceMessageDto = InvoiceOperationMessageDto
+                .builder()
+                .memo("Shop System Order #"+purchaseOrder.getId().toString()+" ordered by User " + purchaseOrder.getUser().getUsername())
+                .amount(purchaseOrder.getTotalPrice())
+                .toAccountId(0)
+                .orderId(purchaseOrder.getId())
+                .build();
 
-       // String encoded = JsonParser.mapToJson(createInvoiceMessageDto);
+        String encoded = JsonParser.mapToJson(createInvoiceMessageDto);
 
-       //rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE,"create",new Message(encoded.getBytes()));
+       rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE,"create",new Message(encoded.getBytes()));
 
         return new OrderDTO(purchaseOrder);
     }

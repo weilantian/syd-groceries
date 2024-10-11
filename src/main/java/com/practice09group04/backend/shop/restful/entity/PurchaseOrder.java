@@ -14,14 +14,14 @@ import java.util.HashSet;
 @Entity
 public class PurchaseOrder {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.TABLE)
     private Long id;
 
     @ManyToOne
     @JoinColumn
     private User user;
 
-    @OneToOne
+    @ManyToOne
     @JoinColumn
     private Product product;
 

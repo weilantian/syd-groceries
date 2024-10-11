@@ -57,6 +57,7 @@ public class InvoiceService {
                 .id(invoice.getId())
                 .status(invoice.getStatus())
                 .orderId(invoice.getOrderId())
+                .type("created")
                 .build();
 
         String encodedMessage = JsonParser.mapToJson(invoiceCreateResponseDto);
