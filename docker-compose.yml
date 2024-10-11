@@ -5,6 +5,7 @@ services:
       - 'RABBITMQ_DEFAULT_PASS=admin'
       - 'RABBITMQ_DEFAULT_USER=admin'
     ports:
+      - '15672:15672'
       - '5672:5672'
   db:
     image: postgres:16.2

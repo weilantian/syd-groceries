@@ -10,9 +10,10 @@ public class RabbitMqConfiguration {
 
     //Inner services queues, for managing order, warehouse and more.
 
-    public final static String CREATE_INVOICE_QUEUE = "create_invoice_queue";
-    public final static String CREATE_INVOICE_RESPONSE_QUEUE = "create_invoice_response_queue";
+    // The queue use to request for invoice related operations
+    public final static String INVOICE_OPERATION_QUEUE = "invoice_operation_queue";
 
+    // The queue used to notify the services that a invoice has been updated
     public final static String INVOICE_UPDATE_QUEUE = "invoice_update_queue";
 
     public final static String ORDER_QUEUE = "order_queue";
@@ -31,13 +32,8 @@ public class RabbitMqConfiguration {
     }
 
     @Bean
-    Queue createInvoiceQueue() {
-        return QueueBuilder.nonDurable(CREATE_INVOICE_QUEUE).autoDelete().build();
-    }
-
-    @Bean
-    Queue createInvoiceResponseQueue() {
-        return QueueBuilder.nonDurable(CREATE_INVOICE_RESPONSE_QUEUE).build();
+    Queue invoiceOperationQueue() {
+        return QueueBuilder.nonDurable(INVOICE_OPERATION_QUEUE).autoDelete().build();
     }
 
     @Bean

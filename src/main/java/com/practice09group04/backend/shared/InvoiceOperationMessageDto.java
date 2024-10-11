@@ -8,10 +8,10 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class CreateInvoiceMessageDto {
+public class InvoiceOperationMessageDto {
     private long toAccountId;
     private long orderId;
+    private long invoiceId;
     private String memo;
     private double amount;
-
 }

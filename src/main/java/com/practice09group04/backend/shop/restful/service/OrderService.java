@@ -1,7 +1,7 @@
 package com.practice09group04.backend.shop.restful.service;
 
-import com.practice09group04.backend.shared.CreateInvoiceMessageDto;
-import com.practice09group04.backend.shared.InvoiceCreateResponseDto;
+import com.practice09group04.backend.shared.InvoiceOperationMessageDto;
+import com.practice09group04.backend.shared.InvoiceUpdatedDto;
 import com.practice09group04.backend.shared.JsonParser;
 import com.practice09group04.backend.shared.RabbitMqConfiguration;
 import com.practice09group04.backend.shop.restful.dto.OrderDTO;
@@ -85,7 +85,7 @@ public class OrderService {
 
         //Create a payment link with the order created
 
-        CreateInvoiceMessageDto createInvoiceMessageDto = CreateInvoiceMessageDto
+        InvoiceOperationMessageDto createInvoiceMessageDto = InvoiceOperationMessageDto
                 .builder()
                 .memo("Shop System Order #"+purchaseOrder.getId().toString()+" ordered by User " + purchaseOrder.getUser().getUsername())
                 .amount(purchaseOrder.getTotalPrice())
@@ -93,41 +93,54 @@ public class OrderService {
                 .orderId(purchaseOrder.getId())
                 .build();
 
+        String encoded = JsonParser.mapToJson(purchaseOrder);
 
+        rabbitTemplate.send(RabbitMqConfiguration.INVOICE_OPERATION_QUEUE,"create",new Message(encoded.getBytes()));
 
         return new OrderDTO(purchaseOrder);
     }
 
-    @RabbitListener(queues = RabbitMqConfiguration.CREATE_INVOICE_RESPONSE_QUEUE)
+    @RabbitListener(queues = RabbitMqConfiguration.INVOICE_UPDATE_QUEUE)
     public void receivedBankInvoice(Message message) {
-        InvoiceCreateResponseDto invoiceCreateResponseDto = JsonParser.mapToObject(
+
+       //TODO: Update or Create use this function to update
+
+                InvoiceUpdatedDto invoiceUpdatedDto = JsonParser.mapToObject(
                 new String(message.getBody()),
-                InvoiceCreateResponseDto.class
+                InvoiceUpdatedDto.class
         );
 
-        if (!invoiceCreateResponseDto.isSuccess()) {
-            return;
-            //TODO: Failed, require a rollback
+        switch (message.getMessageProperties().getReceivedRoutingKey()) {
+            case "created":
+                PurchaseOrder order = purchaseOrderRepository
+                        .findById(invoiceUpdatedDto.getOrderId())
+                        .orElseThrow();
+
+                order.setInvoiceId(invoiceUpdatedDto.getId());
+
+                purchaseOrderRepository.save(order);
+            case "updated":
+                //TODO: Add logic that an order has been updated
+                logger.info("Invoice received by store, updated invoiceId of orderId"
+                        +invoiceUpdatedDto.getOrderId() + "to " + invoiceUpdatedDto.getId());
+                break;
+            case "create-error":
+                //TODO: Add logic to rollback,
+                break;
         }
 
+
+//        if (!invoiceCreateResponseDto.isSuccess()) {
+//            return;
+//            //TODO: Failed, require a rollback
+//        }
+
         //Find the order
-
-        PurchaseOrder order = purchaseOrderRepository
-                .findById(invoiceCreateResponseDto.getOrderId())
-                .orElseThrow();
-
-        order.setInvoiceId(invoiceCreateResponseDto.getInvoiceId());
-
-        purchaseOrderRepository.save(order);
-
-        logger.info("Invoice received by store, updated invoiceId of orderId"
-                +order.getId() + "to " + order.getInvoiceId());
 
 
     }
 
     @Transactional
-    @RabbitListener
     public OrderDTO rollbackOrder(Long userId, Long orderId) throws RollbackFailedException {
         try {
             User user = userRepository.getReferenceById(userId);
