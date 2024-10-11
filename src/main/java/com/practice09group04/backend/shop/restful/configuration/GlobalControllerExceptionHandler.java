@@ -1,7 +1,9 @@
 package com.practice09group04.backend.shop.restful.configuration;
 
+import io.jsonwebtoken.ClaimJwtException;
 import io.jsonwebtoken.ExpiredJwtException;
 import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -11,17 +13,23 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AccountStatusException;
 
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.servlet.NoHandlerFoundException;
 
 import java.security.SignatureException;
 
 
-@ControllerAdvice
+@RestControllerAdvice
 public class GlobalControllerExceptionHandler {
 
-    @ExceptionHandler(AuthenticationException.class)
+    @ExceptionHandler({AuthenticationException.class,
+            ClaimJwtException.class
+    })
     public ProblemDetail handleSecurityException(Exception exception) {
         ProblemDetail errorDetail = null;
 
@@ -77,4 +85,17 @@ public class GlobalControllerExceptionHandler {
         );
         return errorDetail;
     }
+
+    @ExceptionHandler({
+            NoHandlerFoundException.class,
+            HttpRequestMethodNotSupportedException.class
+    })
+    public ProblemDetail handleAllExceptions(Exception exception) {
+
+        ProblemDetail errorDetail = ProblemDetail.forStatus(
+                HttpStatusCode.valueOf(404)
+        );
+        return errorDetail;
+    }
+    
 }
