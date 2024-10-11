@@ -1,9 +1,8 @@
 package com.practice09group04.backend.shared;
 
-import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.core.*;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.amqp.core.Queue;
 
 @Configuration
 public class RabbitMqConfiguration {
@@ -11,10 +10,12 @@ public class RabbitMqConfiguration {
     //Inner services queues, for managing order, warehouse and more.
 
     // The queue use to request for invoice related operations
-    public final static String INVOICE_OPERATION_QUEUE = "invoice_operation_queue";
+    public static final String INVOICE_EXCHANGE = "invoice-exchange";
+    public static final String CREATE_INVOICE_QUEUE = "invoice-create-queue";
+    public static final String UPDATE_INVOICE_QUEUE = "invoice-update-queue";
+    public static final String DELETE_INVOICE_QUEUE = "invoice-delete-queue";
+    public static final String INVOICE_UPDATED_QUEUE = "invoice-updated-queue";
 
-    // The queue used to notify the services that a invoice has been updated
-    public final static String INVOICE_UPDATE_QUEUE = "invoice_update_queue";
 
     public final static String ORDER_QUEUE = "order_queue";
     public final static String ORDER_RESPONSE_QUEUE = "order_response_queue";
@@ -32,17 +33,43 @@ public class RabbitMqConfiguration {
     }
 
     @Bean
-    Queue invoiceOperationQueue() {
-        return QueueBuilder.nonDurable(INVOICE_OPERATION_QUEUE).autoDelete().build();
+    public DirectExchange invoiceExchange() {
+        return new DirectExchange(INVOICE_EXCHANGE);
     }
 
     @Bean
-    Queue authResponseQueue() {
-        return QueueBuilder.nonDurable(AUTH_RESPONSE_QUEUE).autoDelete().build();
+    public Queue invoiceCreateQueue() {
+        return QueueBuilder.nonDurable(CREATE_INVOICE_QUEUE).build();
     }
 
     @Bean
-    Queue invoiceUpdateQueue() {
-        return QueueBuilder.nonDurable(INVOICE_UPDATE_QUEUE).build();
+    public Queue invoiceUpdateQueue() {
+        return QueueBuilder.nonDurable(UPDATE_INVOICE_QUEUE).build();
+    }
+
+    @Bean
+    public Queue invoiceDeleteQueue() {
+        return QueueBuilder.nonDurable(DELETE_INVOICE_QUEUE).build();
+    }
+
+    @Bean
+    public Queue invoiceUpdatedQueue() {
+        return QueueBuilder.nonDurable(INVOICE_UPDATED_QUEUE).build();
+    }
+
+    @Bean Binding createInvoiceBinding(Queue invoiceCreateQueue, DirectExchange invoiceExchange) {
+        return BindingBuilder.bind(invoiceCreateQueue).to(invoiceExchange).with("create");
+    }
+
+    @Bean Binding updateInvoiceBinding(Queue invoiceUpdateQueue, DirectExchange invoiceExchange) {
+        return BindingBuilder.bind(invoiceUpdateQueue).to(invoiceExchange).with("update");
+    }
+
+    @Bean Binding deleteInvoiceBinding(Queue invoiceDeleteQueue, DirectExchange invoiceExchange) {
+        return BindingBuilder.bind(invoiceDeleteQueue).to(invoiceExchange).with("delete");
+    }
+
+    @Bean Binding invoiceUpdatedBinding(Queue invoiceUpdatedQueue, DirectExchange orderExchange) {
+        return BindingBuilder.bind(invoiceUpdatedQueue).to(orderExchange).with("updated");
     }
 }

@@ -37,37 +37,21 @@ public class InvoiceService {
     }
 
     @Transactional
-    @RabbitListener(queues = RabbitMqConfiguration.INVOICE_OPERATION_QUEUE)
-    public void operateInvoice(Message message) {
+    @RabbitListener(queues = RabbitMqConfiguration.CREATE_INVOICE_QUEUE)
+    public void createInvoice(Message message) {
       InvoiceOperationMessageDto invoiceMessageDto = JsonParser
               .mapToObject(new String(message.getBody()), InvoiceOperationMessageDto.class);
 
-      Invoice invoice = null;
+      Account toAccount = accountRepository.getReferenceById(invoiceMessageDto.getToAccountId());
+        Invoice invoice = Invoice.builder()
+                .memo(invoiceMessageDto.getMemo())
+                .toAccount(toAccount)
+                .status(INVOICE_STATUS.AWAITING_PAYMENT)
+                .amount(invoiceMessageDto.getAmount())
+                .orderId(invoiceMessageDto.getOrderId())
+                .build();
 
-      String responseRoutingKey = "";
-
-      switch (message.getMessageProperties().getReceivedRoutingKey()) {
-          case "create":
-              Account toAccount = accountRepository.getReferenceById(invoiceMessageDto.getToAccountId());
-              responseRoutingKey = "created";
-              invoice = Invoice.builder()
-                      .memo(invoiceMessageDto.getMemo())
-                      .toAccount(toAccount)
-                      .status(INVOICE_STATUS.AWAITING_PAYMENT)
-                      .amount(invoiceMessageDto.getAmount())
-                      .orderId(invoiceMessageDto.getOrderId())
-                      .build();
-
-              invoice =  invoiceRepository.save(invoice);
-          case "delete":
-              invoice = invoiceRepository.findById(invoiceMessageDto.getInvoiceId()).orElseThrow();
-              responseRoutingKey = "deleted";
-              invoiceRepository.delete(invoice);
-      }
-
-      //Send the encoded payment link back to the store.
-
-//        String paymentURL = "http://localhost:8081/payment/pay/"+invoice.getId();
+        invoice =  invoiceRepository.save(invoice);
 
         InvoiceUpdatedDto invoiceCreateResponseDto = InvoiceUpdatedDto.builder()
                 .id(invoice.getId())
@@ -79,12 +63,26 @@ public class InvoiceService {
 
         logger.info("INVOICE_RAISED, Invoice Detail:"+encodedMessage);
 
-        rabbitTemplate.send(RabbitMqConfiguration.INVOICE_UPDATE_QUEUE,responseRoutingKey,new Message(encodedMessage.getBytes()));
+        rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE,"updated",new Message(encodedMessage.getBytes()));
 
+    }
+
+    @RabbitListener(queues = RabbitMqConfiguration.DELETE_INVOICE_QUEUE)
+    public void deleteInvoiceMessage(Message message) {
+
+        InvoiceOperationMessageDto invoiceMessageDto = JsonParser
+                .mapToObject(new String(message.getBody()), InvoiceOperationMessageDto.class);
+
+
+        Invoice invoice = invoiceRepository.findById(invoiceMessageDto.getInvoiceId()).orElseThrow();
+        invoiceRepository.delete(invoice);
     }
 
     @Transactional()
     public void updateInvoiceStatus(long invoiceId, INVOICE_STATUS status, TransactionRecord transactionRecord) {
+
+
+
         Invoice invoice = invoiceRepository.getReferenceById(invoiceId);
         invoice.setStatus(status);
 
@@ -96,12 +94,12 @@ public class InvoiceService {
 
         //We have to notify the store
 
-        InvoiceUpdatedDto invoiceUpdatedDto = new InvoiceUpdatedDto(invoice.getId(),invoice.getOrderId(),status);
+        InvoiceUpdatedDto invoiceUpdatedDto = new InvoiceUpdatedDto(invoice.getId(),invoice.getOrderId(),status,"updated");
         String encodedMessage = JsonParser.mapToJson(invoiceUpdatedDto);
 
         logger.info("INVOICE_RAISED, Invoice Detail:"+encodedMessage);
 
-        rabbitTemplate.send(RabbitMqConfiguration.INVOICE_UPDATE_QUEUE,"updated",new Message(encodedMessage.getBytes()));
+        rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE,"updated",new Message(encodedMessage.getBytes()));
     }
 
     @Transactional

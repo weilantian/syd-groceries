@@ -85,22 +85,22 @@ public class OrderService {
 
         //Create a payment link with the order created
 
-        InvoiceOperationMessageDto createInvoiceMessageDto = InvoiceOperationMessageDto
-                .builder()
-                .memo("Shop System Order #"+purchaseOrder.getId().toString()+" ordered by User " + purchaseOrder.getUser().getUsername())
-                .amount(purchaseOrder.getTotalPrice())
-                .toAccountId(0)
-                .orderId(purchaseOrder.getId())
-                .build();
+//        InvoiceOperationMessageDto createInvoiceMessageDto = InvoiceOperationMessageDto
+//                .builder()
+//                .memo("Shop System Order #"+purchaseOrder.getId().toString()+" ordered by User " + purchaseOrder.getUser().getUsername())
+//                .amount(purchaseOrder.getTotalPrice())
+//                .toAccountId(0)
+//                .orderId(purchaseOrder.getId())
+//                .build();
 
-        String encoded = JsonParser.mapToJson(purchaseOrder);
+       // String encoded = JsonParser.mapToJson(createInvoiceMessageDto);
 
-        rabbitTemplate.send(RabbitMqConfiguration.INVOICE_OPERATION_QUEUE,"create",new Message(encoded.getBytes()));
+       //rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE,"create",new Message(encoded.getBytes()));
 
         return new OrderDTO(purchaseOrder);
     }
 
-    @RabbitListener(queues = RabbitMqConfiguration.INVOICE_UPDATE_QUEUE)
+    @RabbitListener(queues = RabbitMqConfiguration.INVOICE_UPDATED_QUEUE)
     public void receivedBankInvoice(Message message) {
 
        //TODO: Update or Create use this function to update
@@ -110,7 +110,7 @@ public class OrderService {
                 InvoiceUpdatedDto.class
         );
 
-        switch (message.getMessageProperties().getReceivedRoutingKey()) {
+        switch (invoiceUpdatedDto.getType()) {
             case "created":
                 PurchaseOrder order = purchaseOrderRepository
                         .findById(invoiceUpdatedDto.getOrderId())

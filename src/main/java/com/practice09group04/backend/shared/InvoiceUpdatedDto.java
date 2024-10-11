@@ -14,4 +14,5 @@ public class InvoiceUpdatedDto {
     private long id;
     private long orderId;
     private INVOICE_STATUS status;
+   private  String type;
 }
