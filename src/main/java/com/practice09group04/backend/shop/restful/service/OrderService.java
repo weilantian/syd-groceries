@@ -48,8 +48,9 @@ public class OrderService {
     }
 
     @Transactional
-    public List<OrderDTO> getAllOrders() {
-        List<PurchaseOrder> orders = purchaseOrderRepository.findAll();
+    public List<OrderDTO> getAllOrders(Long userId) {
+        User user = userRepository.getReferenceById(userId);
+        List<PurchaseOrder> orders = purchaseOrderRepository.findByUser(user);
         List<OrderDTO> orderDTOs = new ArrayList<>();
         orders.forEach(order -> orderDTOs.add(new OrderDTO(order)));
         return orderDTOs;

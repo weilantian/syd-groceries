@@ -33,7 +33,9 @@ public class OrderController {
 
     @GetMapping()
     public ResponseEntity<List<OrderDTO>> getAllOrders() {
-        List<OrderDTO> orderDTOs = orderService.getAllOrders();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        User user = (User) authentication.getPrincipal();
+        List<OrderDTO> orderDTOs = orderService.getAllOrders(user.getId());
         return ResponseEntity.ok(orderDTOs);
     }
 
