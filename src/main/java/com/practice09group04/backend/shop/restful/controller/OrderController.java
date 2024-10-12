@@ -10,6 +10,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/order")
 public class OrderController {
@@ -26,6 +28,20 @@ public class OrderController {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User user = (User) authentication.getPrincipal();
         OrderDTO orderDTO = orderService.newOrder(user.getId(), createOrderBody.getProductId(), createOrderBody.getQuantity());
+        return ResponseEntity.ok(orderDTO);
+    }
+
+    @GetMapping()
+    public ResponseEntity<List<OrderDTO>> getAllOrders() {
+        List<OrderDTO> orderDTOs = orderService.getAllOrders();
+        return ResponseEntity.ok(orderDTOs);
+    }
+
+    @GetMapping("/{orderId}")
+    public ResponseEntity<OrderDTO> getOrder(@PathVariable Long orderId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        User user = (User) authentication.getPrincipal();
+        OrderDTO orderDTO = orderService.getOrder(user.getId(), orderId);
         return ResponseEntity.ok(orderDTO);
     }
 

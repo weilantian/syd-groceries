@@ -48,6 +48,21 @@ public class OrderService {
     }
 
     @Transactional
+    public List<OrderDTO> getAllOrders() {
+        List<PurchaseOrder> orders = purchaseOrderRepository.findAll();
+        List<OrderDTO> orderDTOs = new ArrayList<>();
+        orders.forEach(order -> orderDTOs.add(new OrderDTO(order)));
+        return orderDTOs;
+    }
+
+    @Transactional
+    public OrderDTO getOrder(Long userId, Long orderId) {
+        User user = userRepository.getReferenceById(userId);
+        PurchaseOrder order = purchaseOrderRepository.findByIdAndUser(orderId, user).orElseThrow();
+        return new OrderDTO(order);
+    }
+
+    @Transactional
     public OrderDTO newOrder(Long userId, Long productId, int quantity) throws InsufficientInventoryException {
         User user = userRepository.getReferenceById(userId);
         Product product = productRepository.getReferenceById(productId);
