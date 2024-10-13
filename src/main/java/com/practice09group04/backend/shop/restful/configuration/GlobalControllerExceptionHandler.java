@@ -1,5 +1,6 @@
 package com.practice09group04.backend.shop.restful.configuration;
 
+import com.practice09group04.backend.shop.restful.error.InvalidQuantityException;
 import io.jsonwebtoken.ClaimJwtException;
 import io.jsonwebtoken.ExpiredJwtException;
 import org.hibernate.exception.ConstraintViolationException;
@@ -82,6 +83,18 @@ public class GlobalControllerExceptionHandler {
     public ProblemDetail handleConstraintViolationException(ConstraintViolationException e) {
         ProblemDetail errorDetail = ProblemDetail.forStatus(
                 HttpStatusCode.valueOf(409)
+        );
+        return errorDetail;
+    }
+
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler({
+            InvalidQuantityException.class,
+
+    })
+    public ProblemDetail handleInvalidQuantityException(InvalidQuantityException exception) {
+        ProblemDetail errorDetail = ProblemDetail.forStatus(
+                HttpStatusCode.valueOf(400)
         );
         return errorDetail;
     }

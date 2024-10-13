@@ -7,5 +7,5 @@ import org.springframework.web.bind.annotation.ResponseStatus;
         value = HttpStatus.PRECONDITION_FAILED,
         reason = "Store has insufficient stocks to complete the order.")
 public class InsufficientInventoryException extends RuntimeException {
-
+    public InsufficientInventoryException() {}
 }

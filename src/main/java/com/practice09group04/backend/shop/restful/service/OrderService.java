@@ -8,6 +8,7 @@ import com.practice09group04.backend.shared.RabbitMqConfiguration;
 import com.practice09group04.backend.shop.restful.dto.OrderDTO;
 import com.practice09group04.backend.shop.restful.entity.*;
 import com.practice09group04.backend.shop.restful.error.InsufficientInventoryException;
+import com.practice09group04.backend.shop.restful.error.InvalidQuantityException;
 import com.practice09group04.backend.shop.restful.error.RollbackFailedException;
 import com.practice09group04.backend.shop.restful.repository.*;
 import jakarta.transaction.Transactional;
@@ -65,7 +66,12 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderDTO newOrder(Long userId, Long productId, int quantity) throws InsufficientInventoryException {
+    public OrderDTO newOrder(Long userId, Long productId, int quantity) throws InsufficientInventoryException,InvalidQuantityException {
+
+        if (quantity<1) {
+            throw new InvalidQuantityException();
+        }
+
         User user = userRepository.getReferenceById(userId);
         Product product = productRepository.getReferenceById(productId);
 
