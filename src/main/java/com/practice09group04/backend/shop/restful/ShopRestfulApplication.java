@@ -10,6 +10,7 @@ import org.springframework.context.annotation.PropertySource;
 public class ShopRestfulApplication {
 
     public static void main(String[] args) {
+        System.out.println("Shop Application");
         SpringApplication.run(ShopRestfulApplication.class, args);
     }
 

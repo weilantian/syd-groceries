@@ -8,6 +8,7 @@ import org.springframework.context.annotation.PropertySource;
 @SpringBootApplication(scanBasePackages = {"com.practice09group04.backend.bank","com.practice09group04.backend.shared"})
 public class BankApplication {
     public static void main(String[] args) {
+        System.out.println("Shop Application");
         SpringApplication.run(BankApplication.class, args);
     }
 }

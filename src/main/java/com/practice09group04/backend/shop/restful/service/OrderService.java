@@ -1,5 +1,6 @@
 package com.practice09group04.backend.shop.restful.service;
 
+import com.practice09group04.backend.bank.model.INVOICE_STATUS;
 import com.practice09group04.backend.shared.InvoiceOperationMessageDto;
 import com.practice09group04.backend.shared.InvoiceUpdatedDto;
 import com.practice09group04.backend.shared.JsonParser;
@@ -119,26 +120,29 @@ public class OrderService {
     @RabbitListener(queues = RabbitMqConfiguration.INVOICE_UPDATED_QUEUE)
     public void receivedBankInvoice(Message message) {
 
-       //TODO: Update or Create use this function to update
+
 
                 InvoiceUpdatedDto invoiceUpdatedDto = JsonParser.mapToObject(
                 new String(message.getBody()),
                 InvoiceUpdatedDto.class
         );
 
+        PurchaseOrder order = purchaseOrderRepository
+                .findById(invoiceUpdatedDto.getOrderId())
+                .orElseThrow();
+
         switch (invoiceUpdatedDto.getType()) {
             case "created":
-                PurchaseOrder order = purchaseOrderRepository
-                        .findById(invoiceUpdatedDto.getOrderId())
-                        .orElseThrow();
-
                 order.setInvoiceId(invoiceUpdatedDto.getId());
 
-                purchaseOrderRepository.save(order);
+
             case "updated":
-                //TODO: Add logic that an order has been updated
-                logger.info("Invoice received by store, updated invoiceId of orderId"
-                        +invoiceUpdatedDto.getOrderId() + "to " + invoiceUpdatedDto.getId());
+
+                if (invoiceUpdatedDto.getStatus() == INVOICE_STATUS.PAID) {
+                    order.setOrderStatus(OrderStatus.PAID);
+                    //TODO: Notify the delivery system
+                }
+
                 break;
             case "create-error":
                 //TODO: Add logic to rollback,
@@ -152,6 +156,8 @@ public class OrderService {
 //        }
 
         //Find the order
+
+        purchaseOrderRepository.save(order);
 
 
     }

@@ -12,6 +12,8 @@ public class OrderDTO {
     private Long userId;
     private Long orderId;
     private ProductDTO product;
+    private Long invoiceId;
+    private boolean invoiceReady;
     private int quantity;
     private double amount;
     private String status;
@@ -23,5 +25,6 @@ public class OrderDTO {
         this.quantity = purchaseOrder.getQuantity();
         this.amount = this.product.getPrice() * this.quantity;
         this.status = String.valueOf(purchaseOrder.getOrderStatus());
+        this.invoiceId = purchaseOrder.getInvoiceId();
     }
 }
