@@ -80,6 +80,8 @@ public class RabbitMqConfiguration {
     public static final String DELIVERY_REQUEST_QUEUE = "delivery-request-queue";
     public static final String DELIVERY_STATUS_QUEUE = "delivery-status-queue";
     public static final String DELIVERY_LOST_QUEUE = "delivery-lost-queue";
+
+    // EmailService related queue
     public static final String EMAIL_NOTIFICATION_QUEUE = "email-notification-queue";
 
     @Bean(name = "deliveryExchange")
@@ -126,9 +128,4 @@ public class RabbitMqConfiguration {
     Binding emailNotificationBinding(Queue emailNotificationQueue, @Qualifier("deliveryExchange") DirectExchange directExchange) {
         return BindingBuilder.bind(emailNotificationQueue).to(directExchange).with("email-notification");
     }
-
-    // EmailService related RabbitMQ configurations
-
-    // Email notification request queue
-    //public static final String EMAIL_NOTIFICATION_QUEUE = "email-notification-queue";
 }
