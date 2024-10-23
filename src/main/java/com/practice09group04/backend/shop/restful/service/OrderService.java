@@ -177,6 +177,11 @@ public class OrderService {
         System.out.println(message);
     }
 
+    @RabbitListener(queues = RabbitMqConfiguration.DELIVERY_LOST_QUEUE)
+    public void receiveDeliveryLost(DeliveryRequest deliveryRequest) {
+        // TODO: handle delivery lost
+    }
+
     public HashMap<CollectionPoint, List<Parcel>> getCollectionPointListHashMap(Collection<OrderAllocation> orderAllocations) {
         HashMap<CollectionPoint, List<Parcel>> parcelMaps = new HashMap<>();
         for (OrderAllocation orderAllocation : orderAllocations) {
