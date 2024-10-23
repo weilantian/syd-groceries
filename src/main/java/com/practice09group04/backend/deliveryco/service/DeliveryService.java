@@ -94,8 +94,7 @@ public class DeliveryService {
     public void sendLostNotification(DeliveryRequest delivery){
 
         // Send package lost notification to store
-        rabbitTemplate.convertAndSend(RabbitMqConfiguration.DELIVERY_LOST_QUEUE, "LOST NOTIFICATION - " +
-                delivery.getOrderId() + "was lost.");
+        rabbitTemplate.convertAndSend(RabbitMqConfiguration.DELIVERY_LOST_QUEUE, delivery);
 
         // Send package lost notification to EmailService
         rabbitTemplate.convertAndSend(RabbitMqConfiguration.EMAIL_NOTIFICATION_QUEUE, delivery);
