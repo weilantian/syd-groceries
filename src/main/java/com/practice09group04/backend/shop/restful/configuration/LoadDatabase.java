@@ -23,6 +23,7 @@ class LoadDatabase {
                                    WarehouseRepository warehouseRepository,
                                    InventoryRepository inventoryRepository) {
         return args -> {
+
             // Check if there are already two products in the shop
             if (productRepository.count() < 2) {
                 log.info("Preloading " + productRepository.save(new Product(
