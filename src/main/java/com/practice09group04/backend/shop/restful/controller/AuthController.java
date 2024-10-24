@@ -2,6 +2,7 @@ package com.practice09group04.backend.shop.restful.controller;
 
 import com.practice09group04.backend.shop.restful.dto.AuthRequestDto;
 import com.practice09group04.backend.shop.restful.dto.AuthenticationResponse;
+import com.practice09group04.backend.shop.restful.dto.RegisterRequestDto;
 import com.practice09group04.backend.shop.restful.dto.UserInfoDto;
 import com.practice09group04.backend.shop.restful.entity.User;
 import com.practice09group04.backend.shop.restful.service.AuthenticationService;
@@ -25,8 +26,8 @@ public class AuthController {
 
     @PostMapping("/signup")
     public ResponseEntity<AuthenticationResponse> register(
-            @RequestBody AuthRequestDto authRequestDto) {
-        User registeredUser = authenticationService.signup(authRequestDto);
+            @RequestBody RegisterRequestDto registerRequestDto) {
+        User registeredUser = authenticationService.signup(registerRequestDto);
 
         String token = jwtService.generateToken(registeredUser);
 

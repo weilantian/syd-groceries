@@ -2,6 +2,7 @@ package com.practice09group04.backend.shop.restful.service;
 
 
 import com.practice09group04.backend.shop.restful.dto.AuthRequestDto;
+import com.practice09group04.backend.shop.restful.dto.RegisterRequestDto;
 import com.practice09group04.backend.shop.restful.entity.User;
 import com.practice09group04.backend.shop.restful.repository.UserRepository;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -24,10 +25,11 @@ public class AuthenticationService {
         this.authenticationManager = authenticationManager;
     }
 
-    public User signup(AuthRequestDto dto) {
+    public User signup(RegisterRequestDto dto) {
 
         User user = User.builder()
                 .username(dto.username())
+                .email(dto.email())
                 .password(passwordEncoder.encode(dto.password())).build();
         return userRepository.save(user);
 

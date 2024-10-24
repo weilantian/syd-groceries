@@ -5,3 +5,4 @@ public record AuthRequestDto(
         String password
 ) {
 }
+

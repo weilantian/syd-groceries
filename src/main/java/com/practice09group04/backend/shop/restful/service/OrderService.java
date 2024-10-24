@@ -5,6 +5,9 @@ import com.practice09group04.backend.shared.InvoiceOperationMessageDto;
 import com.practice09group04.backend.shared.InvoiceUpdatedDto;
 import com.practice09group04.backend.shared.JsonParser;
 import com.practice09group04.backend.shared.RabbitMqConfiguration;
+import com.practice09group04.backend.shared.dto.CollectionPoint;
+import com.practice09group04.backend.shared.dto.DeliveryRequest;
+import com.practice09group04.backend.shared.dto.Parcel;
 import com.practice09group04.backend.shop.restful.dto.OrderDTO;
 import com.practice09group04.backend.shop.restful.entity.*;
 import com.practice09group04.backend.shop.restful.error.InsufficientInventoryException;
@@ -19,9 +22,7 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
+import java.util.*;
 
 @Service
 public class OrderService {
@@ -146,7 +147,10 @@ public class OrderService {
 
                 if (invoiceUpdatedDto.getStatus() == INVOICE_STATUS.PAID) {
                     order.setOrderStatus(OrderStatus.PAID);
-                    //TODO: Notify the delivery system
+
+                    //Notify the delivery system
+                    DeliveryRequest deliveryRequest = prepareDeliveryRequest(order);
+                    rabbitTemplate.convertAndSend(RabbitMqConfiguration.DELIVERY_REQUEST_QUEUE, deliveryRequest);
                 }
 
                 break;
@@ -166,6 +170,66 @@ public class OrderService {
         purchaseOrderRepository.save(order);
 
 
+    }
+
+    @RabbitListener(queues = RabbitMqConfiguration.DELIVERY_STATUS_QUEUE)
+    public void receiveDeliveryStatus(String message) {
+        System.out.println(message);
+    }
+
+    @RabbitListener(queues = RabbitMqConfiguration.DELIVERY_LOST_QUEUE)
+    public void receiveDeliveryLost(DeliveryRequest deliveryRequest) {
+        // TODO: handle delivery lost
+    }
+
+    public HashMap<CollectionPoint, List<Parcel>> getCollectionPointListHashMap(Collection<OrderAllocation> orderAllocations) {
+        HashMap<CollectionPoint, List<Parcel>> parcelMaps = new HashMap<>();
+        for (OrderAllocation orderAllocation : orderAllocations) {
+
+            // Extract warehouse information and map into Collection Point DTO
+            CollectionPoint collectionPoint = new CollectionPoint();
+            collectionPoint.setId(orderAllocation.getWarehouse().getId());
+            collectionPoint.setName(orderAllocation.getWarehouse().getWarehouseName());
+            collectionPoint.setAddress(orderAllocation.getWarehouse().getAddress());
+
+            // Extract product and its quantity to Parcel DTO and link to its warehouse
+            Parcel parcel = new Parcel();
+            parcel.setParcelId(orderAllocation.getProduct().getId());
+            parcel.setQuantity(orderAllocation.getQuantity());
+            if(parcelMaps.containsKey(collectionPoint)) {
+                List<Parcel> parcelList = parcelMaps.get(collectionPoint);
+                parcelList.add(parcel);
+            } else {
+                List<Parcel> parcelList = new ArrayList<>();
+                parcelList.add(parcel);
+                parcelMaps.put(collectionPoint, parcelList);
+            }
+        }
+        return parcelMaps;
+    }
+
+    public DeliveryRequest prepareDeliveryRequest(PurchaseOrder order) {
+        DeliveryRequest deliveryRequest = new DeliveryRequest();
+        deliveryRequest.setOrderId(order.getId());
+        deliveryRequest.setCustomerName(order.getUser().getUsername());
+
+        //TODO: add user email field to purchase order
+        deliveryRequest.setCustomerEmail("");
+
+        // Retrieve all order allocations by the purchase order ID
+        Collection<OrderAllocation> orderAllocations = orderAllocationRepository.findByPurchaseOrder(order);
+        HashMap<CollectionPoint, List<Parcel>> parcelMaps = getCollectionPointListHashMap(orderAllocations);
+
+        // Prepare DeliveryRequest DTO using the above Collection Point DTO and Parcel DTO
+        List<CollectionPoint> collectionPoints = new ArrayList<>();
+        for (Map.Entry<CollectionPoint, List<Parcel>> entry : parcelMaps.entrySet()) {
+            CollectionPoint collectionPoint = entry.getKey();
+            List<Parcel> parcels = entry.getValue();
+            collectionPoint.setParcels(parcels);
+            collectionPoints.add(collectionPoint);
+        }
+        deliveryRequest.setCollectionPoints(collectionPoints);
+        return deliveryRequest;
     }
 
     @Transactional
