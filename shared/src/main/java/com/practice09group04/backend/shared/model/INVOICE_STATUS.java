@@ -1,4 +1,7 @@
 package com.practice09group04.backend.shared.model;
 
-public class INVOICE_STATUS {
+public enum INVOICE_STATUS {
+    AWAITING_PAYMENT,
+    CANCELLED,
+    PAID
 }

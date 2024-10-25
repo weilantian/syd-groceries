@@ -1,4 +1,52 @@
 services:
+  deliveryco:
+    build:
+      context: .
+      dockerfile: ./deliveryco/Dockerfile
+    depends_on:
+      - rabbitmq
+      - db
+    environment:
+      spring.datasource.url: "jdbc:postgresql://db:5432/shop_system"
+      spring.rabbitmq.host: "rabbitmq"
+    ports:
+      - '8082:8082'
+  shop-a:
+    build:
+      context: .
+      dockerfile: ./shop/Dockerfile
+    ports:
+      - '5080:8080'
+    depends_on:
+      - rabbitmq
+      - db
+    environment:
+      spring.datasource.url: "jdbc:postgresql://db:5432/shop_system"
+      spring.rabbitmq.host: "rabbitmq"
+  shop-b:
+    build:
+      context: .
+      dockerfile: ./shop/Dockerfile
+    ports:
+      - '5081:8080'
+    depends_on:
+      - rabbitmq
+      - db
+    environment:
+      spring.datasource.url: "jdbc:postgresql://db:5432/shop_system"
+      spring.rabbitmq.host: "rabbitmq"
+  bank:
+    build:
+      context: .
+      dockerfile: ./bank/Dockerfile
+    ports:
+      - '8081:8081'
+    depends_on:
+      - rabbitmq
+      - db
+    environment:
+      spring.datasource.url: "jdbc:postgresql://db:5432/bank"
+      spring.rabbitmq.host: "rabbitmq"
   rabbitmq:
     image: 'rabbitmq:latest'
     environment:
@@ -18,5 +66,14 @@ services:
       - shop_app_pgdata:/var/lib/postgresql/data
     ports:
       - "5432:5432"
+  nginx:
+    image: nginx:latest
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro  # Mounts custom Nginx config file
+    depends_on:
+      - shop-a
+      - shop-b
 volumes:
     shop_app_pgdata:
