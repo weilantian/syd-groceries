@@ -4,10 +4,12 @@ import jakarta.persistence.Embeddable;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.io.Serializable;
+
 @Embeddable
 @Getter
 @Setter
-public class Parcel {
+public class Parcel implements Serializable {
     private Long parcelId;
     private int quantity;
 }
