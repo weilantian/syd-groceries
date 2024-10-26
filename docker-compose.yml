@@ -1,4 +1,14 @@
 services:
+  emailservice:
+    build:
+      context: .
+      dockerfile: ./emailservice/Dockerfile
+    depends_on:
+      - rabbitmq
+      - db
+    environment:
+      spring.datasource.url: "jdbc:postgresql://db:5432/email"
+      spring.rabbitmq.host: "rabbitmq"
   deliveryco:
     build:
       context: .
@@ -9,8 +19,7 @@ services:
     environment:
       spring.datasource.url: "jdbc:postgresql://db:5432/shop_system"
       spring.rabbitmq.host: "rabbitmq"
-    ports:
-      - '8082:8082'
+    restart: on-failure
   shop-a:
     build:
       context: .
@@ -23,6 +32,7 @@ services:
     environment:
       spring.datasource.url: "jdbc:postgresql://db:5432/shop_system"
       spring.rabbitmq.host: "rabbitmq"
+    restart: on-failure
   shop-b:
     build:
       context: .
@@ -35,6 +45,7 @@ services:
     environment:
       spring.datasource.url: "jdbc:postgresql://db:5432/shop_system"
       spring.rabbitmq.host: "rabbitmq"
+    restart: on-failure
   bank:
     build:
       context: .
@@ -47,6 +58,7 @@ services:
     environment:
       spring.datasource.url: "jdbc:postgresql://db:5432/bank"
       spring.rabbitmq.host: "rabbitmq"
+    restart: on-failure
   rabbitmq:
     image: 'rabbitmq:latest'
     environment:
@@ -55,6 +67,7 @@ services:
     ports:
       - '15672:15672'
       - '5672:5672'
+    restart: on-failure
   db:
     image: postgres:16.2
     restart: always
@@ -66,6 +79,7 @@ services:
       - shop_app_pgdata:/var/lib/postgresql/data
     ports:
       - "5432:5432"
+
   nginx:
     image: nginx:latest
     ports:
@@ -75,5 +89,6 @@ services:
     depends_on:
       - shop-a
       - shop-b
+    restart: on-failure
 volumes:
     shop_app_pgdata:
