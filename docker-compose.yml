@@ -1,4 +1,10 @@
 services:
+  frontend:
+    build:
+      context: ./frontend-app
+      dockerfile: Dockerfile
+    ports:
+      - '3000:80'
   emailservice:
     build:
       context: .
