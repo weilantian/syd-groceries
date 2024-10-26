@@ -77,6 +77,7 @@ services:
       POSTGRES_DB: shop_system
     volumes:
       - shop_app_pgdata:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
     ports:
       - "5432:5432"
 

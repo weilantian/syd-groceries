@@ -37,4 +37,7 @@ public class Invoice {
     @OneToOne
     @JoinColumn
     private TransactionRecord transactionRecord;
+
+    @Version
+    private long version;
 }
