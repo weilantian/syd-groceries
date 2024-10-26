@@ -1,0 +1,3 @@
+CREATE DATABASE bank;
+CREATE DATABASE deliveryco;
+CREATE DATABASE email;
