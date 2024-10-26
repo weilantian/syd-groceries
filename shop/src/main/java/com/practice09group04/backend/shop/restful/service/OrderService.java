@@ -195,7 +195,13 @@ public class OrderService {
     @RabbitListener(queues = RabbitMqConfiguration.DELIVERY_STATUS_QUEUE)
     public void receiveDeliveryStatus(String deliveryRequestDtoJson) {
         DeliveryRequestDto deliveryRequestDto = JsonParser.mapToObject(deliveryRequestDtoJson, DeliveryRequestDto.class);
-        System.out.printf("Delivery Message - order Id: %d is %s%n", deliveryRequestDto.getOrderId(), deliveryRequestDto.getStatus());
+        if(deliveryRequestDto.getStatus() == DELIVERY_STATUS.CONFIRMED){
+            System.out.println("=======================================================================================");
+            System.out.printf("Delivery Message - order Id: %d is %s - %s", deliveryRequestDto.getOrderId(),
+                    deliveryRequestDto.getStatus(), deliveryRequestDto.getDeliveries());
+        } else {
+            System.out.printf("Delivery Message - order Id: %d is %s%n", deliveryRequestDto.getOrderId(), deliveryRequestDto.getStatus());
+        }
     }
 
     public String prepareDeliveryList(PurchaseOrder order){

@@ -10,6 +10,7 @@ public class DeliveryDtoConversion {
         deliveryRequestDto.setOrderId(deliveryRequest.getOrderId());
         deliveryRequestDto.setUserEmail(deliveryRequest.getUserEmail());
         deliveryRequestDto.setStatus(deliveryRequest.getStatus());
+        deliveryRequestDto.setDeliveries(deliveryRequest.getDeliveries());
         return deliveryRequestDto;
     }
 
@@ -18,6 +19,7 @@ public class DeliveryDtoConversion {
         deliveryRequest.setOrderId(deliveryRequestDto.getOrderId());
         deliveryRequest.setUserEmail(deliveryRequestDto.getUserEmail());
         deliveryRequest.setStatus(deliveryRequestDto.getStatus());
+        deliveryRequest.setDeliveries(deliveryRequestDto.getDeliveries());
         return deliveryRequest;
     }
 }

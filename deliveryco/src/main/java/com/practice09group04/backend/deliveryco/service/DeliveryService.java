@@ -39,6 +39,8 @@ public class DeliveryService {
         deliveryRequest.setStatus(DELIVERY_STATUS.CONFIRMED);
         deliveryRequest.setOrderId(deliveryRequestDto.getOrderId());
 
+        deliveryRequest.setDeliveries(deliveryRequestDto.getDeliveries());
+
         // Save delivery request to database
         deliveryRepository.save(deliveryRequest);
 

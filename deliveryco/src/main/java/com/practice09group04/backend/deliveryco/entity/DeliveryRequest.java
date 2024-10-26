@@ -20,4 +20,5 @@ public class DeliveryRequest {
 
     private String userEmail;
     private DELIVERY_STATUS status;
+    private String deliveries;
 }
