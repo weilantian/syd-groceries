@@ -56,5 +56,11 @@ public class User implements UserDetails {
         return true;
     }
 
+    public User(Boolean isTestUser) {
+        this.email = "john.doe@gmail.com";
+        this.username = "customer";
+        this.password = "$2a$10$xNqCajnqPatui.Z/ymh3O.r1quKWaUWFDCJZqVgfcDX33skbratAu";
+    }
+
 
 }

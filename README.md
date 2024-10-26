@@ -46,6 +46,13 @@ docker compose up -d --build
 ### 4. Preview the frontend application
 
 The fronted application should be ready to access via http://localhost:3000
+
+The following test user detail can be used for testing:
+```
+username: customer
+password: COMP5348
+```
+
 The following restful services will start to accepting traffic.
 - Store - http://localhost:8000
 - Bank - http://localhost:8081

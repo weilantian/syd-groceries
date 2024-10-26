@@ -2,6 +2,7 @@ package com.practice09group04.backend.shop.restful.configuration;
 
 import com.practice09group04.backend.shop.restful.entity.Inventory;
 import com.practice09group04.backend.shop.restful.entity.Product;
+import com.practice09group04.backend.shop.restful.entity.User;
 import com.practice09group04.backend.shop.restful.entity.Warehouse;
 import com.practice09group04.backend.shop.restful.repository.InventoryRepository;
 import com.practice09group04.backend.shop.restful.repository.ProductRepository;
@@ -21,8 +22,15 @@ class LoadDatabase {
     @Bean
     CommandLineRunner initDatabase(ProductRepository productRepository,
                                    WarehouseRepository warehouseRepository,
-                                   InventoryRepository inventoryRepository) {
+                                   InventoryRepository inventoryRepository,
+                                   UserRepository userRepository) {
         return args -> {
+
+            if (userRepository.count() < 1) {
+                log.info("Creating users");
+                userRepository.save(new User(true));
+                log.info("Created test user.");
+            }
 
             // Check if there are already two products in the shop
             if (productRepository.count() < 2) {
