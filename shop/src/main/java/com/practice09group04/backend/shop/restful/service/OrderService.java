@@ -142,6 +142,7 @@ public class OrderService {
         switch (invoiceUpdatedDto.getType()) {
             case "created":
                 order.setInvoiceId(invoiceUpdatedDto.getId());
+                break;
 
 
             case "updated":
@@ -156,17 +157,24 @@ public class OrderService {
 
                 break;
             case "create-error":
-                //TODO: Add logic to rollback,
+                logger.warn("Rollback the order due to the creation error of the invoice...");
+                Collection<OrderAllocation> orderAllocations = orderAllocationRepository.findByPurchaseOrder(order);
+                try {
+                    for (OrderAllocation orderAllocation : orderAllocations) {
+                        Warehouse warehouse = orderAllocation.getWarehouse();
+                        Product product = orderAllocation.getProduct();
+                        Inventory inventory = inventoryRepository.findByWarehouseAndProduct(warehouse, product).orElseThrow();
+                        inventory.setQuantity(inventory.getQuantity() + orderAllocation.getQuantity());
+                        orderAllocation.setQuantity(0);
+                        inventoryRepository.save(inventory);
+                        orderAllocationRepository.save(orderAllocation);
+                    }
+                    order.setOrderStatus(OrderStatus.FAILED);
+                } catch (Exception e) {
+                    logger.error("Failed to rollback order due to invoice creation error, reason: " + e.getMessage());
+                }
                 break;
         }
-
-
-//        if (!invoiceCreateResponseDto.isSuccess()) {
-//            return;
-//            //TODO: Failed, require a rollback
-//        }
-
-        //Find the order
 
         purchaseOrderRepository.save(order);
 
@@ -175,7 +183,7 @@ public class OrderService {
 
     @RabbitListener(queues = RabbitMqConfiguration.DELIVERY_STATUS_QUEUE)
     public void receiveDeliveryStatus(String message) {
-        System.out.println(message);
+        System.out.println("Delivery Message: " + message);
     }
 
     @RabbitListener(queues = RabbitMqConfiguration.DELIVERY_LOST_QUEUE)

@@ -44,29 +44,48 @@ public class InvoiceService {
       InvoiceOperationMessageDto invoiceMessageDto = JsonParser
               .mapToObject(new String(message.getBody()), InvoiceOperationMessageDto.class);
 
-      Account toAccount = accountRepository.getReferenceById(invoiceMessageDto.getToAccountId());
-        Invoice invoice = Invoice.builder()
-                .memo(invoiceMessageDto.getMemo())
-                .toAccount(toAccount)
-                .status(INVOICE_STATUS.AWAITING_PAYMENT)
-                .amount(invoiceMessageDto.getAmount())
-                .orderId(invoiceMessageDto.getOrderId())
-                .build();
+      try {
+          Account toAccount = accountRepository.getReferenceById(invoiceMessageDto.getToAccountId());
+          Invoice invoice = Invoice.builder()
+                  .memo(invoiceMessageDto.getMemo())
+                  .toAccount(toAccount)
+                  .status(INVOICE_STATUS.AWAITING_PAYMENT)
+                  .amount(invoiceMessageDto.getAmount())
+                  .orderId(invoiceMessageDto.getOrderId())
+                  .build();
 
-        invoice =  invoiceRepository.save(invoice);
+          invoice =  invoiceRepository.save(invoice);
 
-        InvoiceUpdatedDto invoiceCreateResponseDto = InvoiceUpdatedDto.builder()
-                .id(invoice.getId())
-                .status(invoice.getStatus())
-                .orderId(invoice.getOrderId())
-                .type("created")
-                .build();
+          InvoiceUpdatedDto invoiceCreateResponseDto = InvoiceUpdatedDto.builder()
+                  .id(invoice.getId())
+                  .status(invoice.getStatus())
+                  .orderId(invoice.getOrderId())
+                  .type("created")
+                  .build();
 
-        String encodedMessage = JsonParser.mapToJson(invoiceCreateResponseDto);
+          String encodedMessage = JsonParser.mapToJson(invoiceCreateResponseDto);
 
-        logger.info("INVOICE_RAISED, Invoice Detail:"+encodedMessage);
+          logger.info("INVOICE_RAISED, Invoice Detail:"+encodedMessage);
 
-        rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE,"updated",new Message(encodedMessage.getBytes()));
+          rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE,"updated",new Message(encodedMessage.getBytes()));
+      } catch (Exception e) {
+          logger.warn("Fail to create invoice", e);
+          logger.warn("Send message to rollback the order");
+
+          InvoiceUpdatedDto invoiceCreateResponseDto = InvoiceUpdatedDto.builder()
+                  .id(0L)
+                  .status(INVOICE_STATUS.CANCELLED)
+                  .orderId(invoiceMessageDto.getOrderId())
+                  .type("create-error")
+                  .build();
+
+          String encodedMessage = JsonParser.mapToJson(invoiceCreateResponseDto);
+          logger.info("INVOICE_FAILED, Rollback Order Detail:" + encodedMessage);
+
+          rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE, "updated", new Message(encodedMessage.getBytes()));
+      }
+
+
 
     }
 

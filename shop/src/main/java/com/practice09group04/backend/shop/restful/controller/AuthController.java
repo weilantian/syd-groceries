@@ -10,6 +10,7 @@ import com.practice09group04.backend.shop.restful.service.JWTService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RestController()
@@ -46,12 +47,12 @@ public class AuthController {
     @GetMapping("/info")
     public ResponseEntity<UserInfoDto> getCurrentUserInfo() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        User currentUser = (User) authentication.getPrincipal();
+        UserDetails userDetails = (UserDetails) authentication.getPrincipal();
 
-        System.out.println(currentUser);
-        System.out.println(currentUser.getUsername());
+        String username = userDetails.getUsername();
+        System.out.println(username);
 
-        UserInfoDto info = new UserInfoDto(currentUser.getUsername());
+        UserInfoDto info = new UserInfoDto(username);
 
         return ResponseEntity.ok(info);
     }

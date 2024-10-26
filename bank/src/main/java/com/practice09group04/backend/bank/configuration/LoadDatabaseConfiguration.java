@@ -36,6 +36,7 @@ public class LoadDatabaseConfiguration {
 
             if (!accountRepository.existsById(1L)) {
                 Account userAccount = Account.builder()
+                        .balance(10000)
                         .accountNumber(1)
                         .pin("888")
                         .version(888)
