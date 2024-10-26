@@ -5,9 +5,10 @@ import com.practice09group04.backend.shared.InvoiceOperationMessageDto;
 import com.practice09group04.backend.shared.InvoiceUpdatedDto;
 import com.practice09group04.backend.shared.JsonParser;
 import com.practice09group04.backend.shared.RabbitMqConfiguration;
-import com.practice09group04.backend.shared.dto.CollectionPoint;
-import com.practice09group04.backend.shared.dto.DeliveryRequest;
-import com.practice09group04.backend.shared.dto.Parcel;
+
+import com.practice09group04.backend.shared.dto.DeliveryRequestDto;
+
+import com.practice09group04.backend.shared.model.DELIVERY_STATUS;
 import com.practice09group04.backend.shared.model.INVOICE_STATUS;
 import com.practice09group04.backend.shop.restful.dto.OrderDTO;
 import com.practice09group04.backend.shop.restful.entity.*;
@@ -15,13 +16,15 @@ import com.practice09group04.backend.shop.restful.error.InsufficientInventoryExc
 import com.practice09group04.backend.shop.restful.error.InvalidQuantityException;
 import com.practice09group04.backend.shop.restful.error.RollbackFailedException;
 import com.practice09group04.backend.shop.restful.repository.*;
-import jakarta.transaction.Transactional;
+
+import org.hibernate.Hibernate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
@@ -126,6 +129,7 @@ public class OrderService {
     }
 
     @RabbitListener(queues = RabbitMqConfiguration.INVOICE_UPDATED_QUEUE)
+    @Transactional
     public void receivedBankInvoice(Message message) {
 
 
@@ -146,13 +150,19 @@ public class OrderService {
 
 
             case "updated":
-
+                logger.info("The invoice has been paid for order " + invoiceUpdatedDto.getOrderId());
                 if (invoiceUpdatedDto.getStatus() == INVOICE_STATUS.PAID) {
                     order.setOrderStatus(OrderStatus.PAID);
 
                     //Notify the delivery system
-                    DeliveryRequest deliveryRequest = prepareDeliveryRequest(order);
-                    rabbitTemplate.convertAndSend(RabbitMqConfiguration.DELIVERY_REQUEST_QUEUE, deliveryRequest);
+                    DeliveryRequestDto deliveryRequestDto = new DeliveryRequestDto();
+                    deliveryRequestDto.setOrderId(order.getId());
+                    deliveryRequestDto.setUserEmail(order.getUser().getEmail());
+                    deliveryRequestDto.setStatus(DELIVERY_STATUS.UNCONFIRMED);
+                    deliveryRequestDto.setDeliveries(prepareDeliveryList(order));
+//                    deliveryRequestDto.setDeliveries("");
+                    String deliveryJson = JsonParser.mapToJson(deliveryRequestDto);
+                    rabbitTemplate.convertAndSend(RabbitMqConfiguration.DELIVERY_EXCHANGE, "delivery-request", deliveryJson);
                 }
 
                 break;
@@ -182,63 +192,24 @@ public class OrderService {
     }
 
     @RabbitListener(queues = RabbitMqConfiguration.DELIVERY_STATUS_QUEUE)
-    public void receiveDeliveryStatus(String message) {
-        System.out.println("Delivery Message: " + message);
+    public void receiveDeliveryStatus(String deliveryRequestDtoJson) {
+        DeliveryRequestDto deliveryRequestDto = JsonParser.mapToObject(deliveryRequestDtoJson, DeliveryRequestDto.class);
+        System.out.printf("Delivery Message - order Id: %d is %s%n", deliveryRequestDto.getOrderId(), deliveryRequestDto.getStatus());
     }
 
-    @RabbitListener(queues = RabbitMqConfiguration.DELIVERY_LOST_QUEUE)
-    public void receiveDeliveryLost(DeliveryRequest deliveryRequest) {
-        // TODO: handle delivery lost
-    }
-
-    public HashMap<CollectionPoint, List<Parcel>> getCollectionPointListHashMap(Collection<OrderAllocation> orderAllocations) {
-        HashMap<CollectionPoint, List<Parcel>> parcelMaps = new HashMap<>();
-        for (OrderAllocation orderAllocation : orderAllocations) {
-
-            // Extract warehouse information and map into Collection Point DTO
-            CollectionPoint collectionPoint = new CollectionPoint();
-            collectionPoint.setId(orderAllocation.getWarehouse().getId());
-            collectionPoint.setName(orderAllocation.getWarehouse().getWarehouseName());
-            collectionPoint.setAddress(orderAllocation.getWarehouse().getAddress());
-
-            // Extract product and its quantity to Parcel DTO and link to its warehouse
-            Parcel parcel = new Parcel();
-            parcel.setParcelId(orderAllocation.getProduct().getId());
-            parcel.setQuantity(orderAllocation.getQuantity());
-            if(parcelMaps.containsKey(collectionPoint)) {
-                List<Parcel> parcelList = parcelMaps.get(collectionPoint);
-                parcelList.add(parcel);
-            } else {
-                List<Parcel> parcelList = new ArrayList<>();
-                parcelList.add(parcel);
-                parcelMaps.put(collectionPoint, parcelList);
-            }
+    public String prepareDeliveryList(PurchaseOrder order){
+        Hibernate.initialize(order.getOrderAllocations());
+        Collection<OrderAllocation> orderAllocations = order.getOrderAllocations();
+        StringBuilder deliveryList = new StringBuilder();
+        for(OrderAllocation orderAllocation : orderAllocations){
+            String warehouseName = orderAllocation.getWarehouse().getWarehouseName();
+            String warehouseAddress = orderAllocation.getWarehouse().getAddress();
+            String productName = orderAllocation.getProduct().getProductName();
+            String quantity = String.valueOf(orderAllocation.getQuantity());
+            deliveryList.append(String.format("Pick up from %s at %s - Product name: %s Quantity: %s\n",
+                    warehouseName, warehouseAddress, productName, quantity));
         }
-        return parcelMaps;
-    }
-
-    public DeliveryRequest prepareDeliveryRequest(PurchaseOrder order) {
-        DeliveryRequest deliveryRequest = new DeliveryRequest();
-        deliveryRequest.setOrderId(order.getId());
-        deliveryRequest.setCustomerName(order.getUser().getUsername());
-
-        //TODO: add user email field to purchase order
-        deliveryRequest.setCustomerEmail("");
-
-        // Retrieve all order allocations by the purchase order ID
-        Collection<OrderAllocation> orderAllocations = orderAllocationRepository.findByPurchaseOrder(order);
-        HashMap<CollectionPoint, List<Parcel>> parcelMaps = getCollectionPointListHashMap(orderAllocations);
-
-        // Prepare DeliveryRequest DTO using the above Collection Point DTO and Parcel DTO
-        List<CollectionPoint> collectionPoints = new ArrayList<>();
-        for (Map.Entry<CollectionPoint, List<Parcel>> entry : parcelMaps.entrySet()) {
-            CollectionPoint collectionPoint = entry.getKey();
-            List<Parcel> parcels = entry.getValue();
-            collectionPoint.setParcels(parcels);
-            collectionPoints.add(collectionPoint);
-        }
-        deliveryRequest.setCollectionPoints(collectionPoints);
-        return deliveryRequest;
+        return deliveryList.toString();
     }
 
     @Transactional
