@@ -61,6 +61,7 @@ public class DeliveryService {
             // update package status to lost
             isLost = true;
             deliveryRequest.setStatus(DELIVERY_STATUS.LOST);
+            deliveryRepository.save(deliveryRequest);
             sendLostNotification(deliveryRequest);
         }
         if(!isLost && !shouldLost()){
@@ -69,6 +70,7 @@ public class DeliveryService {
             // update package status to lost
             isLost = true;
             deliveryRequest.setStatus(DELIVERY_STATUS.LOST);
+            deliveryRepository.save(deliveryRequest);
             sendLostNotification(deliveryRequest);
         }
         if(!isLost && !shouldLost()){
@@ -76,6 +78,7 @@ public class DeliveryService {
         } else {
             // update package status to lost
             deliveryRequest.setStatus(DELIVERY_STATUS.LOST);
+            deliveryRepository.save(deliveryRequest);
             sendLostNotification(deliveryRequest);
         }
         }
