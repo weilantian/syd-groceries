@@ -131,18 +131,19 @@ public class OrderService {
 
     @RabbitListener(queues = RabbitMqConfiguration.INVOICE_UPDATED_QUEUE)
     @Transactional
-    public void receivedBankInvoice(Message message) {
-
-
-
+    public void receivedBankInvoice(Message message) throws InterruptedException {
                 InvoiceUpdatedDto invoiceUpdatedDto = JsonParser.mapToObject(
                 new String(message.getBody()),
                 InvoiceUpdatedDto.class
         );
 
+        Thread.sleep(1000);
+
         PurchaseOrder order = purchaseOrderRepository
                 .findById(invoiceUpdatedDto.getOrderId())
                 .orElseThrow();
+
+
 
         switch (invoiceUpdatedDto.getType()) {
             case "created":
