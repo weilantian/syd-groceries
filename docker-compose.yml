@@ -60,14 +60,18 @@ services:
       spring.rabbitmq.host: "rabbitmq"
     restart: on-failure
   rabbitmq:
-    image: 'rabbitmq:latest'
+    image: 'rabbitmq:management'
     environment:
-      - 'RABBITMQ_DEFAULT_PASS=admin'
-      - 'RABBITMQ_DEFAULT_USER=admin'
+      - RABBITMQ_DEFAULT_USER=admin
+      - RABBITMQ_DEFAULT_PASS=admin
     ports:
       - '15672:15672'
       - '5672:5672'
-    restart: on-failure
+    volumes:
+      - ./rabbitmq_delayed_message_exchange-4.0.2.ez:/plugins/rabbitmq_delayed_message_exchange-4.0.2.ez
+    command: >
+      sh -c "rabbitmq-plugins enable rabbitmq_delayed_message_exchange &&
+             rabbitmq-server"
   db:
     image: postgres:16.2
     restart: always

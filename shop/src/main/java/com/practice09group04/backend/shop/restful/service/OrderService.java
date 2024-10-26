@@ -124,6 +124,7 @@ public class OrderService {
         String encoded = JsonParser.mapToJson(createInvoiceMessageDto);
 
        rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE,"create",new Message(encoded.getBytes()));
+        scheduleRollback(purchaseOrder.getId());
 
         return new OrderDTO(purchaseOrder);
     }
@@ -234,5 +235,49 @@ public class OrderService {
         } catch (Exception e) {
             throw new RollbackFailedException();
         }
+    }
+
+    public void scheduleRollback(Long orderId) {
+        // 创建一个延迟消息
+        rabbitTemplate.convertAndSend(RabbitMqConfiguration.DELAYED_EXCHANGE, "cancel", orderId, message -> {
+            message.getMessageProperties().setHeader("x-delay", 30000); // 使用消息头设置延迟 30 秒
+            return message;
+        });
+    }
+
+    @RabbitListener(queues = RabbitMqConfiguration.CANCEL_QUEUE)
+    @Transactional
+    public void handleCancelInvoice(Long orderId) {
+        PurchaseOrder order = purchaseOrderRepository.findById(orderId).orElseThrow();
+        if (order.getOrderStatus() == OrderStatus.PENDING) {
+            logger.info("Send invoice deletion request for order: " + orderId);
+            sendCancelInvoiceMessage(orderId);
+        } else {
+            logger.info("Already paid and stop rollback for order : " + orderId);
+        }
+
+    }
+
+    @RabbitListener(queues = RabbitMqConfiguration.ROLLBACK_QUEUE)
+    @Transactional
+    public void handleRollback(Message message) {
+        InvoiceUpdatedDto invoiceUpdatedDto = JsonParser.mapToObject(
+                new String(message.getBody()),
+                InvoiceUpdatedDto.class
+        );
+
+        PurchaseOrder order = purchaseOrderRepository.findById(invoiceUpdatedDto.getOrderId()).orElseThrow();
+        logger.info("Rollback order after canceling the invoice: " + order.getId());
+        rollbackOrder(order.getUser().getId(), order.getId());
+    }
+
+    private void sendCancelInvoiceMessage(Long orderId) {
+        InvoiceOperationMessageDto cancelInvoiceMessageDto = InvoiceOperationMessageDto
+                .builder()
+                .orderId(orderId)
+                .build();
+
+        String encoded = JsonParser.mapToJson(cancelInvoiceMessageDto);
+        rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE, "delete", new Message(encoded.getBytes()));
     }
 }

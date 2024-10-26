@@ -5,6 +5,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Configuration
 public class RabbitMqConfiguration {
 
@@ -127,5 +130,36 @@ public class RabbitMqConfiguration {
     @Bean
     Binding emailNotificationBinding(Queue emailNotificationQueue, @Qualifier("deliveryExchange") DirectExchange directExchange) {
         return BindingBuilder.bind(emailNotificationQueue).to(directExchange).with("email-notification");
+    }
+
+    public static final String DELAYED_EXCHANGE = "delayed-exchange";
+    public static final String CANCEL_QUEUE = "cancel-queue";
+    public static final String ROLLBACK_QUEUE = "rollback-queue";
+
+    @Bean
+    public Queue rollbackQueue() {
+        return QueueBuilder.durable(ROLLBACK_QUEUE).build();
+    }
+
+    @Bean
+    public Queue cancelQueue() {
+        return QueueBuilder.durable(CANCEL_QUEUE).build();
+    }
+
+    @Bean
+    public CustomExchange delayedExchange() {
+        Map<String, Object> args = new HashMap<>();
+        args.put("x-delayed-type", "direct");
+        return new CustomExchange(DELAYED_EXCHANGE, "x-delayed-message", true, false, args);
+    }
+
+    @Bean
+    public Binding rollbackBinding(Queue rollbackQueue, CustomExchange delayedExchange) {
+        return BindingBuilder.bind(rollbackQueue).to(delayedExchange).with("rollback").noargs();
+    }
+
+    @Bean
+    public Binding cancelBinding(Queue cancelQueue, CustomExchange delayedExchange) {
+        return BindingBuilder.bind(cancelQueue).to(delayedExchange).with("cancel").noargs();
     }
 }

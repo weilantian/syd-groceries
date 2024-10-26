@@ -95,9 +95,27 @@ public class InvoiceService {
         InvoiceOperationMessageDto invoiceMessageDto = JsonParser
                 .mapToObject(new String(message.getBody()), InvoiceOperationMessageDto.class);
 
+        Invoice invoice = invoiceRepository.findByOrderId(invoiceMessageDto.getOrderId()).orElseThrow();
 
-        Invoice invoice = invoiceRepository.findById(invoiceMessageDto.getInvoiceId()).orElseThrow();
-        invoiceRepository.delete(invoice);
+        if (invoice.getStatus() == INVOICE_STATUS.AWAITING_PAYMENT) {
+            // 直接删除发票
+            invoiceRepository.delete(invoice);
+
+            // 通知订单系统发票已删除
+            InvoiceUpdatedDto invoiceUpdatedDto = InvoiceUpdatedDto.builder()
+                    .id(invoice.getId())
+                    .status(INVOICE_STATUS.CANCELLED)
+                    .orderId(invoice.getOrderId())
+                    .type("deleted")
+                    .build();
+
+            String encodedMessage = JsonParser.mapToJson(invoiceUpdatedDto);
+            rabbitTemplate.send(RabbitMqConfiguration.DELAYED_EXCHANGE, "rollback", new Message(encodedMessage.getBytes()));
+
+            logger.info("Invoice deleted for order: " + invoice.getOrderId());
+        } else {
+            logger.info("Invoice not deleted as it's not in AWAITING_PAYMENT status. Order ID: " + invoice.getOrderId());
+        }
     }
 
     @Transactional()
