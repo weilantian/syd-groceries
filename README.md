@@ -31,6 +31,9 @@ Just run the following command, and it will:
 - Populate the databases
 - Start RabbitMQ and Nginx
 - Ready to Go for testing
+- Build and start the frontend
+
+
 ```bash
 docker-compose up -d --build
 ```
@@ -40,27 +43,12 @@ If the above script doesn't work, try
 docker compose up -d --build
 ```
 
-## Steps to start the frontend services
+### 4. Preview the frontend application
 
-### 1. Navigate to the frontend code folder
-```bash
-cd frontend
-```
+The fronted application should be ready to access via http://localhost:3000
+The following restful services will start to accepting traffic.
+- Store - http://localhost:8000
+- Bank - http://localhost:8081
 
-### 2. Install dependencies via npm
-```bash
-npm install
-```
-
-### 3. Start the frontend development server
-```bash
-npm run start
-```
-
-If you are on a unix based environment (including MacOS), please utilize the following command.
-```bash
-npm run start:unix
-```
-
-The frontend service should be ready, accessible via
-http://localhost:3000
+To view the api documentation, access
+http://localhost:8080/swagger-ui/index.html#/
