@@ -146,6 +146,53 @@ public class InvoiceService {
         rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE,"updated",new Message(encodedMessage.getBytes()));
     }
 
+    @RabbitListener(queues = RabbitMqConfiguration.INVOICE_ROLLBACK_QUEUE)
+    @Transactional
+    public void authorizeRefundForInvoice(Message message) {
+        InvoiceOperationMessageDto invoiceMessageDto = JsonParser
+                .mapToObject(new String(message.getBody()), InvoiceOperationMessageDto.class);
+
+        Invoice invoice = invoiceRepository.findByOrderId(invoiceMessageDto.getOrderId()).orElseThrow();
+        logger.warn("Start refund Invoice Id {}, OrderId {}", invoiceMessageDto.getInvoiceId(), invoiceMessageDto.getOrderId());
+        Long orderId = invoice.getOrderId();
+
+        if (invoice.getStatus() == INVOICE_STATUS.PAID) {
+            TransactionRecord transactionRecord = invoice.getTransactionRecord();
+            Long fromAccountNumber = transactionRecord.getToAccount().getAccountNumber();
+            Long toAccountNumber = transactionRecord.getFromAccount().getAccountNumber();
+
+            TransactionRecord refundRecord =  transactionRecordService.performRollbackTransaction(
+                    fromAccountNumber,
+                    toAccountNumber,
+                    transactionRecord.getAmount(),
+                    invoice.getMemo()
+            );
+
+            if (refundRecord == null) {
+                logger.error("Failed to refund transaction record for the order {}", orderId);
+                return;
+            }
+
+            invoice.setStatus(INVOICE_STATUS.REFUND);
+            invoice = invoiceRepository.save(invoice);
+
+            InvoiceUpdatedDto invoiceUpdatedDto = InvoiceUpdatedDto.builder()
+                    .id(invoice.getId())
+                    .status(invoice.getStatus())
+                    .orderId(invoice.getOrderId())
+                    .type("refund")
+                    .build();
+
+            String encodedMessage = JsonParser.mapToJson(invoiceUpdatedDto);
+
+            logger.info("INVOICE REFUND, Invoice Detail:"+encodedMessage);
+
+            rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE,"updated",new Message(encodedMessage.getBytes()));
+        } else {
+            logger.warn("Already paid for order " + invoiceMessageDto.getOrderId() + ", stop rollback the invoice");
+        }
+    }
+
     @Transactional
     public void rollbackInvoice(Message message) throws RollbackFailedException {
 

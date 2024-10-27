@@ -19,6 +19,7 @@ public class RabbitMqConfiguration {
     public static final String UPDATE_INVOICE_QUEUE = "invoice-update-queue";
     public static final String DELETE_INVOICE_QUEUE = "invoice-delete-queue";
     public static final String INVOICE_UPDATED_QUEUE = "invoice-updated-queue";
+    public static final String INVOICE_ROLLBACK_QUEUE = "invoice-rollback-queue";
 
     public final static String ORDER_QUEUE = "order_queue";
     public final static String ORDER_RESPONSE_QUEUE = "order_response_queue";
@@ -59,6 +60,11 @@ public class RabbitMqConfiguration {
         return QueueBuilder.nonDurable(INVOICE_UPDATED_QUEUE).build();
     }
 
+    @Bean
+    public Queue invoiceRollbackQueue() {
+        return QueueBuilder.nonDurable(INVOICE_ROLLBACK_QUEUE).build();
+    }
+
     @Bean Binding createInvoiceBinding(Queue invoiceCreateQueue, @Qualifier("invoiceExchange") DirectExchange invoiceExchange) {
         return BindingBuilder.bind(invoiceCreateQueue).to(invoiceExchange).with("create");
     }
@@ -73,6 +79,10 @@ public class RabbitMqConfiguration {
 
     @Bean Binding invoiceUpdatedBinding(Queue invoiceUpdatedQueue, @Qualifier("invoiceExchange") DirectExchange orderExchange) {
         return BindingBuilder.bind(invoiceUpdatedQueue).to(orderExchange).with("updated");
+    }
+
+    @Bean Binding invoiceRollbackBinding(Queue invoiceRollbackQueue, @Qualifier("invoiceExchange") DirectExchange invoiceExchange) {
+        return BindingBuilder.bind(invoiceRollbackQueue).to(invoiceExchange).with("rollback");
     }
 
 

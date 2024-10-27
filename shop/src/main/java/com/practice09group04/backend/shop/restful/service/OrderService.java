@@ -137,6 +137,15 @@ public class OrderService {
                 InvoiceUpdatedDto.class
         );
 
+        if (invoiceUpdatedDto.getType() == null) {
+            logger.error("The type is null for order id {}, invoice id {}, status {}, type {}, ",
+                    invoiceUpdatedDto.getOrderId(),
+                    invoiceUpdatedDto.getId(),
+                    invoiceUpdatedDto.getStatus(),
+                    null);
+            return;
+        }
+
         Thread.sleep(1000);
 
         PurchaseOrder order = purchaseOrderRepository
@@ -170,21 +179,7 @@ public class OrderService {
                 break;
             case "create-error":
                 logger.warn("Rollback the order due to the creation error of the invoice...");
-                Collection<OrderAllocation> orderAllocations = orderAllocationRepository.findByPurchaseOrder(order);
-                try {
-                    for (OrderAllocation orderAllocation : orderAllocations) {
-                        Warehouse warehouse = orderAllocation.getWarehouse();
-                        Product product = orderAllocation.getProduct();
-                        Inventory inventory = inventoryRepository.findByWarehouseAndProduct(warehouse, product).orElseThrow();
-                        inventory.setQuantity(inventory.getQuantity() + orderAllocation.getQuantity());
-                        orderAllocation.setQuantity(0);
-                        inventoryRepository.save(inventory);
-                        orderAllocationRepository.save(orderAllocation);
-                    }
-                    order.setOrderStatus(OrderStatus.FAILED);
-                } catch (Exception e) {
-                    logger.error("Failed to rollback order due to invoice creation error, reason: " + e.getMessage());
-                }
+                performRollbackOrder(order);
                 break;
         }
 
@@ -193,16 +188,76 @@ public class OrderService {
 
     }
 
+    private void performRollbackOrder(PurchaseOrder order) {
+        Collection<OrderAllocation> orderAllocations = orderAllocationRepository.findByPurchaseOrder(order);
+        try {
+            for (OrderAllocation orderAllocation : orderAllocations) {
+                Warehouse warehouse = orderAllocation.getWarehouse();
+                Product product = orderAllocation.getProduct();
+                Inventory inventory = inventoryRepository.findByWarehouseAndProduct(warehouse, product).orElseThrow();
+                inventory.setQuantity(inventory.getQuantity() + orderAllocation.getQuantity());
+                orderAllocation.setQuantity(0);
+                inventoryRepository.save(inventory);
+                orderAllocationRepository.save(orderAllocation);
+            }
+            order.setOrderStatus(OrderStatus.FAILED);
+        } catch (Exception e) {
+            logger.error("Failed to rollback order due to invoice creation error, reason: " + e.getMessage());
+        }
+    }
+
     @RabbitListener(queues = RabbitMqConfiguration.DELIVERY_STATUS_QUEUE)
-    public void receiveDeliveryStatus(String deliveryRequestDtoJson) {
+    public void receiveDeliveryStatus(String deliveryRequestDtoJson) throws InterruptedException {
         DeliveryRequestDto deliveryRequestDto = JsonParser.mapToObject(deliveryRequestDtoJson, DeliveryRequestDto.class);
         if(deliveryRequestDto.getStatus() == DELIVERY_STATUS.CONFIRMED){
             System.out.println("=======================================================================================");
             System.out.printf("Delivery Message - order Id: %d is %s - %s", deliveryRequestDto.getOrderId(),
                     deliveryRequestDto.getStatus(), deliveryRequestDto.getDeliveries());
+            //Thread.sleep(1000);
         } else {
             System.out.printf("Delivery Message - order Id: %d is %s%n", deliveryRequestDto.getOrderId(), deliveryRequestDto.getStatus());
         }
+
+        PurchaseOrder order = purchaseOrderRepository.findById(deliveryRequestDto.getOrderId()).orElseThrow();
+        DELIVERY_STATUS deliveryStatus = deliveryRequestDto.getStatus();
+        switch (deliveryStatus) {
+            case CONFIRMED, COLLECTED, DELIVERING, DELIVERED:
+                if (deliveryStatus == DELIVERY_STATUS.CONFIRMED) {
+                    order.setOrderStatus(OrderStatus.CONFIRMED);
+                } else if (deliveryStatus == DELIVERY_STATUS.COLLECTED) {
+                    order.setOrderStatus(OrderStatus.COLLECTED);
+                } else if (deliveryStatus == DELIVERY_STATUS.DELIVERING) {
+                    order.setOrderStatus(OrderStatus.DELIVERING);
+                } else {
+                    order.setOrderStatus(OrderStatus.COMPLETED);
+                }
+                break;
+        }
+        purchaseOrderRepository.save(order);
+    }
+
+    @RabbitListener(queues = RabbitMqConfiguration.DELIVERY_LOST_QUEUE)
+    public void receiveDeliveryLost(String deliveryRequestDtoJson) {
+        // TODO: handle delivery lost
+        DeliveryRequestDto deliveryRequestDto = JsonParser.mapToObject(deliveryRequestDtoJson, DeliveryRequestDto.class);
+        System.out.printf("Delivery Lost Message - order Id: %d is %s%n", deliveryRequestDto.getOrderId(), deliveryRequestDto.getStatus());
+        PurchaseOrder order = purchaseOrderRepository.findById(deliveryRequestDto.getOrderId()).orElseThrow();
+        DELIVERY_STATUS deliveryStatus = deliveryRequestDto.getStatus();
+        if (deliveryStatus == DELIVERY_STATUS.LOST) {
+            order.setOrderStatus(OrderStatus.LOST);
+            sendRollbackInvoiceMessage(order.getId());
+            purchaseOrderRepository.save(order);
+        }
+    }
+
+    private void sendRollbackInvoiceMessage(Long orderId) {
+        InvoiceOperationMessageDto cancelInvoiceMessageDto = InvoiceOperationMessageDto
+                .builder()
+                .orderId(orderId)
+                .build();
+
+        String encoded = JsonParser.mapToJson(cancelInvoiceMessageDto);
+        rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE, "rollback", new Message(encoded.getBytes()));
     }
 
     public String prepareDeliveryList(PurchaseOrder order){

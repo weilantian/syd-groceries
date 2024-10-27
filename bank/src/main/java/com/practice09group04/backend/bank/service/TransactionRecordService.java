@@ -31,6 +31,45 @@ public class TransactionRecordService {
         this.accountRepository = accountRepository;
     }
 
+    public TransactionRecord performRollbackTransaction(
+            Long fromAccountNumber, Long toAccountNumber,Double amount, String memo
+    ) {
+        if (amount <0) {
+            throw new IllegalArgumentException("Amount must be greater than zero");
+        }
+
+        Account fromAccount = null;
+        if (fromAccountNumber!=null) {
+            fromAccount = accountRepository.findById(fromAccountNumber).orElseThrow();
+            entityManager.refresh(fromAccount);
+
+            if (fromAccount.getBalance() < amount) {
+                throw new InsufficientBalanceException();
+            }
+            fromAccount.modifyBalance(-amount);
+            accountRepository.save(fromAccount);
+        }
+
+        Account toAccount = null;
+        if (toAccountNumber!=null) {
+            toAccount = accountRepository.findById(toAccountNumber).orElseThrow();
+            toAccount.modifyBalance(amount);
+            accountRepository.save(toAccount);
+        }
+
+        TransactionRecord transactionRecord = TransactionRecord
+                .builder()
+                .amount(amount)
+                .fromAccount(fromAccount)
+                .toAccount(toAccount)
+                .memo(memo)
+                .build();
+
+        transactionRecord =  transactionRecordRepository.save(transactionRecord);
+
+        return transactionRecord;
+    }
+
 
     public TransactionRecord performTransaction(
             Long fromAccountNumber, Long toAccountNumber,Double amount, String securePIN, String memo

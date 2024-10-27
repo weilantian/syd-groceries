@@ -4,6 +4,9 @@ public enum OrderStatus {
     FAILED,
     PENDING,
     PAID,
+    CONFIRMED,
+    COLLECTED,
     DELIVERING,
-    COMPLETED
+    COMPLETED,
+    LOST
 }
