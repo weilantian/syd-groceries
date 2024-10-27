@@ -86,24 +86,20 @@ public class InvoiceService {
 
           rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE, "updated", new Message(encodedMessage.getBytes()));
       }
-
-
-
     }
 
     @RabbitListener(queues = RabbitMqConfiguration.DELETE_INVOICE_QUEUE)
-    public void deleteInvoiceMessage(Message message) {
-
+    public void cancelInvoiceMessage(Message message) {
         InvoiceOperationMessageDto invoiceMessageDto = JsonParser
                 .mapToObject(new String(message.getBody()), InvoiceOperationMessageDto.class);
 
         Invoice invoice = invoiceRepository.findByOrderId(invoiceMessageDto.getOrderId()).orElseThrow();
 
         if (invoice.getStatus() == INVOICE_STATUS.AWAITING_PAYMENT) {
-            // 直接删除发票
-            invoiceRepository.delete(invoice);
 
-            // 通知订单系统发票已删除
+            invoice.setStatus(INVOICE_STATUS.CANCELLED);
+            invoice = invoiceRepository.save(invoice);
+
             InvoiceUpdatedDto invoiceUpdatedDto = InvoiceUpdatedDto.builder()
                     .id(invoice.getId())
                     .status(INVOICE_STATUS.CANCELLED)
@@ -189,7 +185,7 @@ public class InvoiceService {
 
             rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE,"updated",new Message(encodedMessage.getBytes()));
         } else {
-            logger.warn("Already paid for order " + invoiceMessageDto.getOrderId() + ", stop rollback the invoice");
+            logger.warn("Not pay for order " + invoiceMessageDto.getOrderId() + ", stop rollback the invoice");
         }
     }
 

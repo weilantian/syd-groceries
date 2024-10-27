@@ -2,6 +2,7 @@ package com.practice09group04.backend.shop.restful.controller;
 
 import com.practice09group04.backend.shop.restful.dto.OrderDTO;
 import com.practice09group04.backend.shop.restful.entity.User;
+import com.practice09group04.backend.shop.restful.error.CancelOrderAfterPaymentException;
 import com.practice09group04.backend.shop.restful.service.OrderService;
 import lombok.Getter;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,10 +49,10 @@ public class OrderController {
     }
 
     @PutMapping("/{orderId}")
-    public ResponseEntity<OrderDTO> cancelOrder(@PathVariable Long orderId) {
+    public ResponseEntity<OrderDTO> cancelOrder(@PathVariable Long orderId) throws CancelOrderAfterPaymentException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User user = (User) authentication.getPrincipal();
-        OrderDTO orderDTO = orderService.rollbackOrder(user.getId(), orderId);
+        OrderDTO orderDTO = orderService.cancelOrderBeforePayment(user, orderId);
         return ResponseEntity.ok(orderDTO);
     }
 

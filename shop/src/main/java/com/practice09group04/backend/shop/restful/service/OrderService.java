@@ -12,6 +12,7 @@ import com.practice09group04.backend.shared.model.DELIVERY_STATUS;
 import com.practice09group04.backend.shared.model.INVOICE_STATUS;
 import com.practice09group04.backend.shop.restful.dto.OrderDTO;
 import com.practice09group04.backend.shop.restful.entity.*;
+import com.practice09group04.backend.shop.restful.error.CancelOrderAfterPaymentException;
 import com.practice09group04.backend.shop.restful.error.InsufficientInventoryException;
 import com.practice09group04.backend.shop.restful.error.InvalidQuantityException;
 import com.practice09group04.backend.shop.restful.error.RollbackFailedException;
@@ -181,6 +182,9 @@ public class OrderService {
                 logger.warn("Rollback the order due to the creation error of the invoice...");
                 performRollbackOrder(order);
                 break;
+            case "refund":
+                logger.warn("Successfully refund due to the delivery lost of the invoice...");
+                break;
         }
 
         purchaseOrderRepository.save(order);
@@ -238,7 +242,6 @@ public class OrderService {
 
     @RabbitListener(queues = RabbitMqConfiguration.DELIVERY_LOST_QUEUE)
     public void receiveDeliveryLost(String deliveryRequestDtoJson) {
-        // TODO: handle delivery lost
         DeliveryRequestDto deliveryRequestDto = JsonParser.mapToObject(deliveryRequestDtoJson, DeliveryRequestDto.class);
         System.out.printf("Delivery Lost Message - order Id: %d is %s%n", deliveryRequestDto.getOrderId(), deliveryRequestDto.getStatus());
         PurchaseOrder order = purchaseOrderRepository.findById(deliveryRequestDto.getOrderId()).orElseThrow();
@@ -260,7 +263,7 @@ public class OrderService {
         rabbitTemplate.send(RabbitMqConfiguration.INVOICE_EXCHANGE, "rollback", new Message(encoded.getBytes()));
     }
 
-    public String prepareDeliveryList(PurchaseOrder order){
+    public String prepareDeliveryList(PurchaseOrder order) {
         Hibernate.initialize(order.getOrderAllocations());
         Collection<OrderAllocation> orderAllocations = order.getOrderAllocations();
         StringBuilder deliveryList = new StringBuilder();
@@ -273,6 +276,19 @@ public class OrderService {
                     warehouseName, warehouseAddress, productName, quantity));
         }
         return deliveryList.toString();
+    }
+
+    @Transactional
+    public OrderDTO cancelOrderBeforePayment(User user, Long orderId) throws CancelOrderAfterPaymentException {
+        PurchaseOrder order = purchaseOrderRepository.findByIdAndUser(orderId, user).orElseThrow();
+        if (order.getOrderStatus() == OrderStatus.PENDING) {
+            logger.info("Handle cancelling order before payment");
+            sendCancelInvoiceMessage(orderId);
+            return new OrderDTO(order);
+        } else {
+            logger.info("Forbidden cancelling order after payment");
+            throw new CancelOrderAfterPaymentException();
+        }
     }
 
     @Transactional
