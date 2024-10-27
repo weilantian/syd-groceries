@@ -38,6 +38,7 @@ services:
       spring.datasource.username: "shop_system"
       spring.datasource.password: "postgres"
       spring.rabbitmq.host: "rabbitmq"
+      delivery.lost-rate: 0.05
     restart: on-failure
   shop-a:
     build:

@@ -12,6 +12,7 @@ import static com.practice09group04.backend.shared.EnumToStringConverter.convert
 
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +21,9 @@ import java.util.Random;
 
 @Service
 public class DeliveryService {
+
+    @Value("${delivery.lost-rate}")
+    private double lostRate;
 
     private final DeliveryRepository deliveryRepository;
     private final RabbitTemplate rabbitTemplate;
@@ -105,7 +109,8 @@ public class DeliveryService {
 
     // simulate 5% chance of failure at each delivery stage
     private boolean shouldLost(){
-        return random.nextDouble() < 0.05;
+        System.out.println("The lost rate has been configured to" + lostRate);
+        return random.nextDouble() < lostRate;
     }
 
     public void sendLostNotification(DeliveryRequest delivery){
