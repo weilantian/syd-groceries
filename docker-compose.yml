@@ -23,6 +23,8 @@ services:
       - db
     environment:
       spring.datasource.url: "jdbc:postgresql://db:5432/email"
+      spring.datasource.username: "shop_system"
+      spring.datasource.password: "postgres"
       spring.rabbitmq.host: "rabbitmq"
   deliveryco:
     build:
@@ -33,6 +35,8 @@ services:
       - db
     environment:
       spring.datasource.url: "jdbc:postgresql://db:5432/shop_system"
+      spring.datasource.username: "shop_system"
+      spring.datasource.password: "postgres"
       spring.rabbitmq.host: "rabbitmq"
     restart: on-failure
   shop-a:
@@ -47,6 +51,8 @@ services:
     environment:
       spring.datasource.url: "jdbc:postgresql://db:5432/shop_system"
       spring.rabbitmq.host: "rabbitmq"
+      spring.datasource.username: "shop_system"
+      spring.datasource.password: "postgres"
     restart: on-failure
   shop-b:
     build:
@@ -55,11 +61,14 @@ services:
     ports:
       - '5081:8080'
     depends_on:
+      - shop-a
       - rabbitmq
       - db
     environment:
       spring.datasource.url: "jdbc:postgresql://db:5432/shop_system"
       spring.rabbitmq.host: "rabbitmq"
+      spring.datasource.username: "shop_system"
+      spring.datasource.password: "postgres"
     restart: on-failure
   bank:
     build:
@@ -73,6 +82,8 @@ services:
     environment:
       spring.datasource.url: "jdbc:postgresql://db:5432/bank"
       spring.rabbitmq.host: "rabbitmq"
+      spring.datasource.username: "shop_system"
+      spring.datasource.password: "postgres"
     restart: on-failure
   rabbitmq:
     image: 'rabbitmq:management'
@@ -97,7 +108,5 @@ services:
     volumes:
       - shop_app_pgdata:/var/lib/postgresql/data
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
-    ports:
-      - "5432:5432"
 volumes:
     shop_app_pgdata:
