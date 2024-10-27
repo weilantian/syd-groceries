@@ -3,7 +3,14 @@ import { useParams } from "react-router-dom";
 import OrderService from "../services/order.service";
 
 import SydPayWidget from "../sydney-pay-sdk/components/pay-widget";
-import { Button, Divider, Heading, Spinner, Text } from "@chakra-ui/react";
+import {
+  Button,
+  Divider,
+  Heading,
+  Spinner,
+  Text,
+  HStack,
+} from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 
 const Order = () => {
@@ -53,12 +60,28 @@ const Order = () => {
         <label>
           <strong>Status:</strong>
         </label>{" "}
-        {status}
+        {status !== "FAILED" ? status : "CANCELED"}
       </div>
 
-      <Button mt={2} onClick={refetch}>
-        Refresh
-      </Button>
+      <HStack mt={2}>
+        <Button onClick={refetch}>Refresh</Button>
+        {status === "PENDING" && (
+          <Button
+            onClick={async () => {
+              const userWell = window.confirm(
+                "Are you sure you would like to cancel the order?"
+              );
+              if (!userWell) return;
+              await OrderService.cancelOrder(id);
+              refetch();
+            }}
+            colorScheme="orange"
+            variant="outline"
+          >
+            Cancel Order
+          </Button>
+        )}
+      </HStack>
 
       {status === "PENDING" && (
         <>
@@ -74,7 +97,9 @@ const Order = () => {
                 <Text>The payment is still being prepared, please wait...</Text>
               </div>
             ) : (
-              <SydPayWidget invoiceId={invoiceId} />
+              <HStack>
+                <SydPayWidget invoiceId={invoiceId} />
+              </HStack>
             )}
           </div>
         </>
