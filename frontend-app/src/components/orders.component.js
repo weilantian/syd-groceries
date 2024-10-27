@@ -62,7 +62,7 @@ class Orders extends Component {
                                 <span className="me-3"> Product: {order.product.name}</span>
                                 <span className="me-3"> Quantity: {order.quantity}</span>
                                 <span className="me-3"> Amount: {order.amount}</span>
-                                <span className="me-3"> Status: {order.status}</span>
+                                <span className="me-3"> Status: {order.status !== "FAILED" ? order.status : "CANCELLED"}</span>
                             </div>
                             <button
                                 className="btn btn-outline-secondary"
