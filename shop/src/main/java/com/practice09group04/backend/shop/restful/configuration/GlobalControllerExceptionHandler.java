@@ -24,6 +24,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.servlet.NoHandlerFoundException;
 
 import java.security.SignatureException;
+import java.util.NoSuchElementException;
 
 
 @RestControllerAdvice
@@ -113,7 +114,8 @@ public class GlobalControllerExceptionHandler {
 
     @ExceptionHandler({
             NoHandlerFoundException.class,
-            HttpRequestMethodNotSupportedException.class
+            HttpRequestMethodNotSupportedException.class,
+            NoSuchElementException.class
     })
     public ProblemDetail handleAllExceptions(Exception exception) {
 
