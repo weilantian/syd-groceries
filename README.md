@@ -1,4 +1,4 @@
-# SydCars used cars trading platform
+# SydGroceries shopping platform
 
 ## Prerequisites
 To start the backend service, please making sure the production/development environment has docker installed.

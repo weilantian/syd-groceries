@@ -61,6 +61,7 @@ services:
     ports:
       - '5081:8080'
     depends_on:
+      - shop-a
       - rabbitmq
       - db
     environment:
