@@ -4,6 +4,13 @@ import AuthService from "../services/auth.service";
 import ProductService from "../services/product.service";
 import OrderService from "../services/order.service";
 import { Form, Navigate } from "react-router-dom";
+import {
+  NumberInput,
+  NumberInputField,
+  NumberInputStepper,
+  NumberIncrementStepper,
+  NumberDecrementStepper,
+} from "@chakra-ui/react";
 
 class Store extends Component {
   constructor(props) {
@@ -13,7 +20,7 @@ class Store extends Component {
       products: [],
       currentProduct: null,
       cart: null,
-      currentQuantity: 0,
+      currentQuantity: 1,
       currentIndex: -1,
       message: "",
       authenticated: true,
@@ -60,9 +67,9 @@ class Store extends Component {
     });
   }
 
-  onChangeQuantity(e) {
+  onChangeQuantity(value) {
     this.setState({
-      currentQuantity: e.target.value,
+      currentQuantity: value,
     });
   }
 
@@ -181,13 +188,19 @@ class Store extends Component {
               <form>
                 <div className="form-group">
                   <label htmlFor="description">Quantity</label>
-                  <input
-                    type="number"
-                    className="form-control"
-                    id="quantity"
-                    value={currentQuantity}
+                  <NumberInput
+                    value={this.currentQuantity}
                     onChange={this.onChangeQuantity}
-                  />
+                    defaultValue={1}
+                    min={1}
+                    max={10000}
+                  >
+                    <NumberInputField />
+                    <NumberInputStepper>
+                      <NumberIncrementStepper />
+                      <NumberDecrementStepper />
+                    </NumberInputStepper>
+                  </NumberInput>
                 </div>
               </form>
 

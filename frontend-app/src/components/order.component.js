@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import OrderService from "../services/order.service";
 
@@ -15,15 +15,31 @@ import { useQuery } from "@tanstack/react-query";
 
 const Order = () => {
   const { id } = useParams();
+  const [encounteredError, setEncounteredError] = useState(false);
 
-  const { data, refetch } = useQuery({
+  const { data, refetch, isError, error } = useQuery({
     queryKey: ["order", id],
     queryFn: async () => await OrderService.getOrder(id),
-    refetchInterval: 1000,
+    refetchInterval: encounteredError ? false : 1000,
+    retry: false,
   });
 
+  useEffect(() => {
+    if (isError) setEncounteredError(true);
+  }, [isError]);
+
+  if (encounteredError) {
+    return (
+      <div className="">
+        <h4>We encountered an error while fetching order detail.</h4>
+        <p>{error?.message}</p>
+        <Button onClick={() => window.location.reload()}>Retry</Button>
+      </div>
+    );
+  }
+
   if (!data) {
-    return <div>Loading...</div>;
+    return <div>Loading... {JSON.stringify(isError)}</div>;
   }
 
   const { orderId, product, quantity, amount, status, invoiceId } = data;

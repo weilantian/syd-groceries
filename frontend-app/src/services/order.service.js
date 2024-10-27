@@ -20,20 +20,24 @@ class OrderService {
         return response;
       })
       .catch((error) => {
-        console.error("Error during making order:", error);
+        if (error.status == 412) {
+          alert(
+            "Create new order failed as there is insufficient stock available for this product"
+          );
+        }
         throw error;
       });
   }
 
-  getOrder(id) {
-    return http
-      .get(`/order/${id}`)
-      .then((response) => {
-        return response.data;
-      })
-      .catch((error) => {
-        console.error(`Error during getting order ${id}:`, error);
-      });
+  async getOrder(id) {
+    const result = await http.get(`/order/${id}`);
+    if (!result.status == 200) {
+      if (result.status == 404) {
+        throw new Error("The order can not be found");
+      }
+      throw new Error("An unknown error is encountered");
+    }
+    return result.data;
   }
 
   cancelOrder(id) {
