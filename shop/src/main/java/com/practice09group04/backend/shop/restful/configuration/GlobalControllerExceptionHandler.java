@@ -106,7 +106,7 @@ public class GlobalControllerExceptionHandler {
     })
     public ProblemDetail handleInsufficientInventoryException(InsufficientInventoryException exception) {
         ProblemDetail errorDetail = ProblemDetail.forStatus(
-                HttpStatusCode.valueOf(409)
+                HttpStatusCode.valueOf(412)
         );
         return errorDetail;
     }
