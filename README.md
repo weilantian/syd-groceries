@@ -29,7 +29,7 @@ Our application auto populates it self via starting scripts.
 Just run the following command, and it will:
 - Compile the spring applications to docker images
 - Populate the databases
-- Start RabbitMQ and Load Balcner
+- Start RabbitMQ and Load Balencer
 - Ready to Go for testing
 - Build and start the frontend
 
