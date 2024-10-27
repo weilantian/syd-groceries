@@ -29,13 +29,15 @@ public class InvoiceService {
     RabbitTemplate rabbitTemplate;
     InvoiceRepository invoiceRepository;
     AccountRepository accountRepository;
+    private final TransactionRecordService transactionRecordService;
 
     Logger logger = LoggerFactory.getLogger(InvoiceService.class);
 
-    public InvoiceService(InvoiceRepository invoiceRepository,RabbitTemplate rabbitTemplate, AccountRepository accountRepository) {
+    public InvoiceService(InvoiceRepository invoiceRepository,RabbitTemplate rabbitTemplate, AccountRepository accountRepository, TransactionRecordService transactionRecordService) {
         this.invoiceRepository = invoiceRepository;
         this.rabbitTemplate = rabbitTemplate;
         this.accountRepository = accountRepository;
+        this.transactionRecordService = transactionRecordService;
     }
 
     @Transactional
@@ -133,6 +135,8 @@ public class InvoiceService {
         invoice = invoiceRepository.save(invoice);
 
         //We have to notify the store
+
+
 
         InvoiceUpdatedDto invoiceUpdatedDto = new InvoiceUpdatedDto(invoice.getId(),invoice.getOrderId(),status,"updated");
         String encodedMessage = JsonParser.mapToJson(invoiceUpdatedDto);
