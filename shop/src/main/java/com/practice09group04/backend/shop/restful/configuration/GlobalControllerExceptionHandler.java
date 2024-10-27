@@ -1,5 +1,6 @@
 package com.practice09group04.backend.shop.restful.configuration;
 
+import com.practice09group04.backend.shop.restful.error.InsufficientInventoryException;
 import com.practice09group04.backend.shop.restful.error.InvalidQuantityException;
 import io.jsonwebtoken.ClaimJwtException;
 import io.jsonwebtoken.ExpiredJwtException;
@@ -95,6 +96,17 @@ public class GlobalControllerExceptionHandler {
     public ProblemDetail handleInvalidQuantityException(InvalidQuantityException exception) {
         ProblemDetail errorDetail = ProblemDetail.forStatus(
                 HttpStatusCode.valueOf(400)
+        );
+        return errorDetail;
+    }
+
+    @ResponseStatus(HttpStatus.PRECONDITION_FAILED)
+    @ExceptionHandler({
+            InsufficientInventoryException.class
+    })
+    public ProblemDetail handleInsufficientInventoryException(InsufficientInventoryException exception) {
+        ProblemDetail errorDetail = ProblemDetail.forStatus(
+                HttpStatusCode.valueOf(409)
         );
         return errorDetail;
     }
