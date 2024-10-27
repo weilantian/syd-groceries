@@ -1,4 +1,13 @@
 services:
+  haproxy:
+    image: haproxy:latest
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    ports:
+      - "8080:8080"  # Expose HAProxy on port 80 for external access
+    depends_on:
+      - shop-a
+      - shop-b
   frontend:
     build:
       context: ./frontend-app
@@ -90,16 +99,5 @@ services:
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
       - "5432:5432"
-
-  nginx:
-    image: nginx:latest
-    ports:
-      - "8080:8080"
-    volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro  # Mounts custom Nginx config file
-    depends_on:
-      - shop-a
-      - shop-b
-    restart: on-failure
 volumes:
     shop_app_pgdata:
